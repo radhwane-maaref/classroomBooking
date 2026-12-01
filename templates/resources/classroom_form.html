@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit Classroom{% else %}Add Classroom{% endif %} — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if object %}Edit Classroom: {{ object.code }}{% else %}Register University Classroom{% endif %}</h1>
+    <p class="subtitle">All fields are strictly validated so only accurate, official classrooms are published.</p>
+  </div>
+  <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Back to Classrooms</a>
+</div>
+
+<div class="card">
+  <div class="alert alert-info">
+    <strong>Formatting Guidelines:</strong>
+    Room Code must use structured uppercase letters &amp; digits (e.g. <code>B1-102</code>, <code>AMPHI-A</code>, <code>CS-LAB-01</code>).
+    Seating capacity must match the selected room type (e.g. Amphitheater: 60–600; Computer Lab: 10–80 with Dedicated Lab Workstations checked).
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-group">
+        {% if field.field.widget.input_type == "checkbox" %}
+          <div class="form-check">
+            {{ field }}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          </div>
+        {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+
+    <div class="actions-group">
+      <button type="submit" class="btn btn-primary">{% if object %}Update Classroom{% else %}Publish Classroom{% endif %}</button>
+      <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

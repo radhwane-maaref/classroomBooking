@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Confirm Archive — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Soft-Delete (Archive) {{ resource_kind }}</h1>
+    <p class="subtitle">Soft deletion hides this item from active booking catalogs while preserving historical records in SQLite.</p>
+  </div>
+</div>
+
+<div class="card">
+  <p>Are you sure you want to archive <strong>{{ resource }}</strong>?</p>
+
+  {% if upcoming_bookings %}
+    <div class="alert alert-warning">
+      <strong>Warning:</strong> This item currently has <strong>{{ upcoming_bookings|length }}</strong> upcoming confirmed booking(s).
+      Confirming archive will automatically cancel those upcoming reservations.
+    </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="actions-group">
+      <button type="submit" class="btn btn-danger">Confirm Soft Deletion (Archive)</button>
+      <a href="{{ cancel_url }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

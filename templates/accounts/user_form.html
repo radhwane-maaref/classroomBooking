@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Update Account{% else %}Create University Account{% endif %} — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if object %}Update Account: {{ object.username }}{% else %}Create University Account{% endif %}</h1>
+    <p class="subtitle">Provision verified Professor or University Administration access.</p>
+  </div>
+  <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Back to Users</a>
+</div>
+
+<div class="card">
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-group">
+        {% if field.field.widget.input_type == "checkbox" %}
+          <div class="form-check">
+            {{ field }}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          </div>
+        {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+
+    <div class="actions-group">
+      <button type="submit" class="btn btn-primary">{% if object %}Save Changes{% else %}Create Account{% endif %}</button>
+      <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}404 Page Not Found — UniBook{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>404 — Resource Not Found</h1>
+  <p class="subtitle">The requested page, classroom, or university gadget does not exist or has been archived.</p>
+  <p><a href="{% url 'bookings:dashboard' %}" class="btn btn-primary">Return to Dashboard</a></p>
+</div>
+{% endblock %}

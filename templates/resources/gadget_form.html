@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit University Gadget{% else %}Add University Gadget{% endif %} — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if object %}Edit Gadget: {{ object.inventory_code }}{% else %}Register University Gadget / Lab Material{% endif %}</h1>
+    <p class="subtitle">Clear inventory tags and verified equipment details prevent invalid items from being published.</p>
+  </div>
+  <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Back to Gadgets</a>
+</div>
+
+<div class="card">
+  <div class="alert alert-info">
+    <strong>Formatting Guidelines:</strong>
+    Inventory Code must follow <code>CATEGORY-MODEL-NUMBER</code> (e.g. <code>PROJ-EPSON-01</code>, <code>LAB-OSC-02</code>, <code>AV-CAM-04</code>).
+    Laboratory &amp; Scientific Measurement items require detailed safety and handling instructions (minimum 15 characters).
+  </div>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}
+        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+
+    <div class="actions-group">
+      <button type="submit" class="btn btn-primary">{% if object %}Update Gadget{% else %}Publish Gadget{% endif %}</button>
+      <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

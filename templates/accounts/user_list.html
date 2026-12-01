@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Manage University Accounts — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>University Accounts</h1>
+    <p class="subtitle">Manage Professor and University Administration credentials.</p>
+  </div>
+  <a href="{% url 'accounts:user_add' %}" class="btn btn-primary">+ Create Account</a>
+</div>
+
+<div class="card">
+  <form method="get" class="form-row">
+    <div class="form-group">
+      <label for="q">Search</label>
+      <input type="text" id="q" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Name, username, email, dept...">
+    </div>
+    <div class="form-group">
+      <label for="role">Role</label>
+      <select id="role" name="role" class="form-select">
+        <option value="">All Roles</option>
+        <option value="PROFESSOR" {% if request.GET.role == "PROFESSOR" %}selected{% endif %}>Professor</option>
+        <option value="ADMIN" {% if request.GET.role == "ADMIN" %}selected{% endif %}>University Administration</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <button type="submit" class="btn btn-outline">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Full Name</th>
+        <th>Email</th>
+        <th>Department</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u.username }}</strong></td>
+        <td>{{ u.display_name }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.department }}</td>
+        <td><span class="badge badge-neutral">{{ u.get_role_display }}</span></td>
+        <td>
+          {% if u.is_active %}
+            <span class="badge badge-available">Active</span>
+          {% else %}
+            <span class="badge badge-booked">Inactive</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline">Edit</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="muted">No accounts match your filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

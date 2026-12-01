@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Archived Resources (Soft-Deleted) — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Archived Classrooms &amp; Gadgets</h1>
+    <p class="subtitle">Soft-deleted items preserved for audit history. Restore any item back to the active catalog if needed.</p>
+  </div>
+</div>
+
+<div class="card table-wrap">
+  <div class="card-header"><h3>Archived Classrooms</h3></div>
+  <table>
+    <thead>
+      <tr><th>Code</th><th>Name</th><th>Building</th><th>Archived At</th><th>Archived By</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for room in archived_classrooms %}
+      <tr>
+        <td><strong>{{ room.code }}</strong></td>
+        <td>{{ room.name }}</td>
+        <td>{{ room.building }}</td>
+        <td>{{ room.deleted_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ room.deleted_by.display_name|default:"System" }}</td>
+        <td>
+          <form method="post" action="{% url 'resources:classroom_restore' room.pk %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-accent">Restore</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted">No archived classrooms.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card table-wrap">
+  <div class="card-header"><h3>Archived University Gadgets</h3></div>
+  <table>
+    <thead>
+      <tr><th>Inventory Tag</th><th>Name</th><th>Category</th><th>Archived At</th><th>Archived By</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for g in archived_gadgets %}
+      <tr>
+        <td><strong>{{ g.inventory_code }}</strong></td>
+        <td>{{ g.name }}</td>
+        <td>{{ g.get_category_display }}</td>
+        <td>{{ g.deleted_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ g.deleted_by.display_name|default:"System" }}</td>
+        <td>
+          <form method="post" action="{% url 'resources:gadget_restore' g.pk %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-accent">Restore</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="muted">No archived gadgets.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

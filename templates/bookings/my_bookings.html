@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Reservations</h1>
+    <p class="subtitle">Manage your upcoming classroom and equipment bookings.</p>
+  </div>
+  <a href="{% url 'bookings:booking_create' %}" class="btn btn-accent">+ New Booking</a>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Resource</th>
+        <th>Date</th>
+        <th>Hours</th>
+        <th>Purpose</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td><span class="badge badge-neutral">{{ b.get_resource_type_display }}</span></td>
+        <td><strong>{{ b.target_resource }}</strong></td>
+        <td>{{ b.booking_date|date:"Y-m-d" }}</td>
+        <td>{{ b.start_time|time:"H:i" }} – {{ b.end_time|time:"H:i" }}</td>
+        <td>{{ b.purpose }}</td>
+        <td>
+          {% if b.status == "CONFIRMED" %}
+            <span class="badge badge-available">Confirmed</span>
+          {% else %}
+            <span class="badge badge-booked">Cancelled</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if b.is_cancellable %}
+            <form method="post" action="{% url 'bookings:booking_cancel' b.pk %}" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
+            </form>
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="muted">You have not created any reservations yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

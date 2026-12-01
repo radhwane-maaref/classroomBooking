@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Create Reservation — UniBook{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Reserve Classroom or University Gadget</h1>
+    <p class="subtitle">Bookings are permitted within university operating hours (08:00–20:00), up to 6 hours per reservation.</p>
+  </div>
+  <a href="{% url 'bookings:dashboard' %}" class="btn btn-outline">Back to Availability</a>
+</div>
+
+<div class="card">
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+      {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="form-group">
+      <label for="{{ form.resource_type.id_for_label }}">Resource Type</label>
+      {{ form.resource_type }}
+      {% for err in form.resource_type.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+    </div>
+
+    <div class="form-group" id="classroom-field-group">
+      <label for="{{ form.classroom.id_for_label }}">Select Classroom</label>
+      {{ form.classroom }}
+      {% for err in form.classroom.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+    </div>
+
+    <div class="form-group" id="gadget-field-group">
+      <label for="{{ form.gadget.id_for_label }}">Select University Gadget / Lab Material</label>
+      {{ form.gadget }}
+      {% for err in form.gadget.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.booking_date.id_for_label }}">Date</label>
+        {{ form.booking_date }}
+        {% for err in form.booking_date.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.start_hour.id_for_label }}">Start Hour</label>
+        {{ form.start_hour }}
+        {% for err in form.start_hour.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.end_hour.id_for_label }}">End Hour</label>
+        {{ form.end_hour }}
+        {% for err in form.end_hour.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="{{ form.purpose.id_for_label }}">Academic Purpose / Course Session</label>
+      {{ form.purpose }}
+      <div class="help-text">Provide a meaningful course title or laboratory activity description.</div>
+      {% for err in form.purpose.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+    </div>
+
+    <div class="actions-group">
+      <button type="submit" class="btn btn-accent">Confirm Reservation</button>
+      <a href="{% url 'bookings:dashboard' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
