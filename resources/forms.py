@@ -138,7 +138,7 @@ class GadgetForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["assigned_classroom"].queryset = Classroom.objects.all().order_by("code")
-        self.fields["assigned_classroom"].empty_label = "— Matériel mobile (aucune salle fixe) —"
+        self.fields["assigned_classroom"].empty_label = "Matériel mobile (aucune salle fixe)"
 
     def clean_inventory_code(self):
         return (self.cleaned_data.get("inventory_code") or "").strip().upper()

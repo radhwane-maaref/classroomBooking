@@ -14,7 +14,7 @@
     <div>
       <h1>Gestion des ressources</h1>
       <p class="subtitle">
-        Console réservée à l'administration universitaire : création, modification, statut, rattachement salle&ndash;matériel, recherche et archivage sécurisé.
+        Inventaire administratif des salles et matériels : statuts, rattachements par salle et archivage.
       </p>
     </div>
     <div class="actions-group">
@@ -159,7 +159,7 @@
             <option value="">Toutes les affectations</option>
             <option value="unassigned">Matériel mobile (non rattaché)</option>
             {% for room in active_classrooms %}
-              <option value="{{ room.pk }}">{{ room.code }}{% if room.name %} — {{ room.name }}{% endif %}</option>
+              <option value="{{ room.pk }}">{{ room.code }}{% if room.name %} &middot; {{ room.name }}{% endif %}</option>
             {% endfor %}
           </select>
         </div>
@@ -216,7 +216,7 @@
           </div>
           <div class="form-group">
             <label for="room-name">Nom de la salle (optionnel)</label>
-            <input type="text" id="room-name" name="name" class="form-control" placeholder="Optionnel — ex. Salle Ada Lovelace">
+            <input type="text" id="room-name" name="name" class="form-control" placeholder="ex. Salle Ada Lovelace">
             <div class="field-error" data-error-for="name"></div>
           </div>
         </div>
@@ -353,9 +353,9 @@
           <div class="form-group">
             <label for="mat-assigned-classroom">Salle rattachée (optionnel)</label>
             <select id="mat-assigned-classroom" name="assigned_classroom" class="form-select">
-              <option value="">— Matériel mobile (aucune salle fixe) —</option>
+              <option value="">Matériel mobile (aucune salle fixe)</option>
               {% for room in active_classrooms %}
-                <option value="{{ room.pk }}">{{ room.code }}{% if room.name %} — {{ room.name }}{% endif %}</option>
+                <option value="{{ room.pk }}">{{ room.code }}{% if room.name %} &middot; {{ room.name }}{% endif %}</option>
               {% endfor %}
             </select>
             <div class="field-error" data-error-for="assigned_classroom"></div>

@@ -25,7 +25,7 @@
       L'archivage de cette salle détachera automatiquement les équipements suivants vers l'inventaire mobile :
       <ul class="mt-xs">
         {% for mat in assigned_materials %}
-          <li><code>{{ mat.inventory_code }}</code> — {{ mat.name }}</li>
+          <li><code>{{ mat.inventory_code }}</code> : {{ mat.name }}</li>
         {% endfor %}
       </ul>
     </div>

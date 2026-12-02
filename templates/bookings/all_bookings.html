@@ -60,7 +60,7 @@
             <div class="cell-title">
               <span class="badge badge-neutral">{{ b.get_resource_type_display }}</span>
               {% if b.classroom %}
-                <span class="cell-sub"><strong class="time-tabular">{{ b.classroom.code }}</strong> &middot; {{ b.classroom.name }}</span>
+                <span class="cell-sub"><strong class="time-tabular">{{ b.classroom.code }}</strong>{% if b.classroom.name %} &middot; {{ b.classroom.name }}{% endif %}</span>
               {% elif b.gadget %}
                 <span class="cell-sub"><strong class="time-tabular">{{ b.gadget.inventory_code }}</strong> &middot; {{ b.gadget.name }}</span>
               {% else %}

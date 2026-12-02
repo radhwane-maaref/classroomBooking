@@ -31,7 +31,7 @@
             {% if b.classroom %}
               <div class="cell-title">
                 <a href="{% url 'resources:classroom_detail' b.classroom.pk %}?date={{ b.booking_date|date:'Y-m-d' }}" class="code-tag">{{ b.classroom.code }}</a>
-                <span class="cell-sub">{{ b.classroom.name }}</span>
+                {% if b.classroom.name %}<span class="cell-sub">{{ b.classroom.name }}</span>{% endif %}
               </div>
             {% elif b.gadget %}
               <div class="cell-title">

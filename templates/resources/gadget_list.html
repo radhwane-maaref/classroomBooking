@@ -61,7 +61,7 @@
         <option value="">Toutes les affectations</option>
         <option value="unassigned" {% if selected_classroom == "unassigned" %}selected{% endif %}>Matériel mobile (non rattaché)</option>
         {% for room in classroom_choices %}
-          <option value="{{ room.pk }}" {% if selected_classroom == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.code }}{% if room.name %} — {{ room.name }}{% endif %}</option>
+          <option value="{{ room.pk }}" {% if selected_classroom == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.code }}{% if room.name %} &middot; {{ room.name }}{% endif %}</option>
         {% endfor %}
       </select>
     </div>

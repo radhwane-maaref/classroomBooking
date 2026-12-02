@@ -330,12 +330,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const currentVal = sel.value;
         const defaultOpts = idx === 0
           ? '<option value="">Toutes les affectations</option><option value="unassigned">Matériel mobile (non rattaché)</option>'
-          : '<option value="">— Matériel mobile (aucune salle fixe) —</option>';
+          : '<option value="">Matériel mobile (aucune salle fixe)</option>';
         sel.innerHTML = defaultOpts;
         rooms.forEach(function (room) {
           const opt = document.createElement("option");
           opt.value = String(room.id);
-          opt.textContent = room.name ? room.code + " — " + room.name : room.code;
+          opt.textContent = room.name ? room.code + " · " + room.name : room.code;
           sel.appendChild(opt);
         });
         sel.value = currentVal;
@@ -403,7 +403,7 @@ document.addEventListener("DOMContentLoaded", function () {
         "</a>" +
         roomNameHtml +
         "</div></td>" +
-        "<td>Étage " +
+        '<td class="nowrap">Étage ' +
         escapeHtml(room.floor) +
         "</td>" +
         "<td>" +

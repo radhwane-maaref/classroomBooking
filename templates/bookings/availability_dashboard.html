@@ -64,7 +64,7 @@
               <div class="agenda-title">
                 {% if b.classroom %}
                   <a href="{% url 'resources:classroom_detail' b.classroom.pk %}?date={{ b.booking_date|date:'Y-m-d' }}" class="code-tag">{{ b.classroom.code }}</a>
-                  <span>{{ b.classroom.name }}</span>
+                  {% if b.classroom.name %}<span>{{ b.classroom.name }}</span>{% endif %}
                 {% elif b.gadget %}
                   <a href="{% url 'resources:gadget_detail' b.gadget.pk %}?date={{ b.booking_date|date:'Y-m-d' }}" class="code-tag">{{ b.gadget.inventory_code }}</a>
                   <span>{{ b.gadget.name }}</span>
@@ -132,7 +132,7 @@
             <td>
               <div class="cell-title">
                 <a href="{% url 'resources:classroom_detail' item.room.pk %}?date={{ selected_date|date:'Y-m-d' }}" class="code-tag">{{ item.room.code }}</a>
-                <span class="cell-sub">{{ item.room.name }}</span>
+                {% if item.room.name %}<span class="cell-sub">{{ item.room.name }}</span>{% endif %}
                 <span class="cell-sub show-mobile">{{ item.room.capacity }} places</span>
               </div>
             </td>

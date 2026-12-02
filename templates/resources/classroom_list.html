@@ -94,7 +94,7 @@
               {% endif %}
             </div>
           </td>
-          <td>Étage {{ room.floor }}</td>
+          <td class="nowrap">Étage {{ room.floor }}</td>
           <td>{{ room.get_room_type_display }} &middot; <span class="num-tabular">{{ room.capacity }} places</span></td>
           <td>
             {% if room.has_projector or room.has_smartboard or room.has_lab_workstations or room.has_air_conditioning or item.materials_count %}
