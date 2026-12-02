@@ -8,11 +8,11 @@ from django.db import models
 def validate_person_or_dept_name(value: str) -> None:
     cleaned = (value or "").strip()
     if len(cleaned) < 2:
-        raise ValidationError("Must contain at least 2 characters.")
+        raise ValidationError("Doit contenir au moins 2 caractères.")
     if not re.search(r"[A-Za-zÀ-ÖØ-öø-ÿ]{2,}", cleaned):
-        raise ValidationError("Must contain meaningful alphabetical letters.")
+        raise ValidationError("Doit contenir des lettres alphabétiques valides.")
     if re.fullmatch(r"(.)\1{3,}", cleaned.lower()):
-        raise ValidationError("Repeated placeholder characters are not allowed.")
+        raise ValidationError("Les caractères répétitifs factices ne sont pas autorisés.")
 
 
 class User(AbstractUser):
@@ -23,24 +23,26 @@ class User(AbstractUser):
     """
 
     class Role(models.TextChoices):
-        PROFESSOR = "PROFESSOR", "Professor"
-        ADMIN = "ADMIN", "University Administration"
+        PROFESSOR = "PROFESSOR", "Professeur"
+        ADMIN = "ADMIN", "Administration universitaire"
 
     email = models.EmailField(
         unique=True,
-        help_text="Institutional email address (must be unique).",
+        help_text="Adresse e-mail institutionnelle (doit être unique).",
     )
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
         default=Role.PROFESSOR,
         db_index=True,
+        verbose_name="Rôle",
     )
     department = models.CharField(
         max_length=100,
-        default="General Faculty",
+        default="Faculté générale",
         validators=[validate_person_or_dept_name],
-        help_text="Academic department or administrative unit.",
+        verbose_name="Département",
+        help_text="Département académique ou service administratif.",
     )
 
     class Meta:
@@ -65,10 +67,9 @@ class User(AbstractUser):
     def display_name(self) -> str:
         full = self.get_full_name().strip()
         if full:
-            prefix = "Prof. " if self.role == self.Role.PROFESSOR else ""
+            prefix = "Pr. " if self.role == self.Role.PROFESSOR else ""
             return f"{prefix}{full}"
         return self.username
 
     def __str__(self) -> str:
         return f"{self.display_name} ({self.get_role_display()})"
-

@@ -1,17 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Sign In — UniBook University Portal{% endblock %}
+{% block title %}Connexion | Portail universitaire UniBook{% endblock %}
 {% block content %}
-<div class="login-shell">
-  <div class="card">
-    <div class="card-header">
-      <h2>Academic Portal Sign In</h2>
-    </div>
-    <p class="muted">
-      Professors and University Administrators must sign in to inspect classroom schedules and book university equipment.
+<div class="login-layout">
+  <section class="login-intro" aria-label="Présentation du portail">
+    <h1>Réservez vos salles et équipements universitaires sans conflit d'horaire.</h1>
+    <p>
+      UniBook centralise les réservations d'amphithéâtres, de salles de cours et de laboratoires ainsi que le prêt de vidéoprojecteurs, kits audiovisuels et instruments scientifiques.
     </p>
+    <ul class="login-facts">
+      <li>
+        <span class="login-fact-dot" aria-hidden="true"></span>
+        <span>Consultez les disponibilités en temps réel de 08h00 à 20h00 par créneaux de 30 minutes.</span>
+      </li>
+      <li>
+        <span class="login-fact-dot" aria-hidden="true"></span>
+        <span>Réservez salles, laboratoires informatiques, laboratoires scientifiques ou matériels jusqu'à 6 heures par séance.</span>
+      </li>
+      <li>
+        <span class="login-fact-dot" aria-hidden="true"></span>
+        <span>Les nouveaux enseignants peuvent créer directement leur compte professeur pour accéder aux réservations.</span>
+      </li>
+    </ul>
+  </section>
+
+  <div class="card login-card">
+    <div class="card-header">
+      <h2>Connexion au portail académique</h2>
+    </div>
 
     {% if form.non_field_errors %}
-      <div class="alert alert-danger">
+      <div class="alert alert-danger" role="alert">
         {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
       </div>
     {% endif %}
@@ -21,19 +39,24 @@
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
       <div class="form-group">
-        <label for="{{ form.username.id_for_label }}">Username</label>
+        <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
         {{ form.username }}
         {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
 
       <div class="form-group">
-        <label for="{{ form.password.id_for_label }}">Password</label>
+        <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
         {{ form.password }}
         {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
 
-      <button type="submit" class="btn btn-primary">Sign In Securely</button>
+      <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
     </form>
+
+    <div class="auth-switch">
+      <span>Nouveau professeur ?</span>
+      <a href="{% url 'accounts:signup' %}" class="btn btn-sm btn-outline">Créer un compte professeur</a>
+    </div>
   </div>
 </div>
 {% endblock %}

@@ -80,7 +80,7 @@ class BookingEngineAndOverlapPreventionTests(TestCase):
             },
         )
         self.assertEqual(r_overlap.status_code, 200)
-        self.assertContains(r_overlap, "Already booked from 10:00 to 12:00")
+        self.assertContains(r_overlap, "Déjà réservé de 10:00 à 12:00")
         self.assertEqual(Booking.objects.filter(status=Booking.Status.CONFIRMED).count(), 1)
 
         # Adjacent slot 12:00 -> 14:00 succeeds
@@ -133,7 +133,7 @@ class BookingEngineAndOverlapPreventionTests(TestCase):
                 "purpose": "Optics Colloquium Presentation",
             },
         )
-        self.assertContains(conflict, "Already booked")
+        self.assertContains(conflict, "Déjà réservé")
 
         # Prof A cancels -> Prof B can book!
         self.client.force_login(self.prof_a)

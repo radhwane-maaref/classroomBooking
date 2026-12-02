@@ -1,28 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Confirm Archive — UniBook{% endblock %}
+{% block title %}Confirmer l'archivage | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Soft-Delete (Archive) {{ resource_kind }}</h1>
-    <p class="subtitle">Soft deletion hides this item from active booking catalogs while preserving historical records in SQLite.</p>
+    <h1>Archiver {{ resource_kind }}</h1>
+    <p class="subtitle">L'archivage retire cet élément des catalogues de réservation actifs tout en conservant l'historique des réservations passées.</p>
   </div>
+  <a href="{{ cancel_url }}" class="btn btn-outline">Annuler</a>
 </div>
 
-<div class="card">
-  <p>Are you sure you want to archive <strong>{{ resource }}</strong>?</p>
+<div class="card form-narrow">
+  <p>Voulez-vous vraiment archiver <strong>{{ resource }}</strong> ?</p>
 
   {% if upcoming_bookings %}
-    <div class="alert alert-warning">
-      <strong>Warning:</strong> This item currently has <strong>{{ upcoming_bookings|length }}</strong> upcoming confirmed booking(s).
-      Confirming archive will automatically cancel those upcoming reservations.
+    <div class="alert alert-warning" role="alert">
+      <strong>Réservations à venir concernées :</strong> Cet élément possède actuellement <strong>{{ upcoming_bookings|length }}</strong> réservation(s) confirmée(s) à venir.
+      La confirmation de l'archivage annulera automatiquement ces réservations.
+    </div>
+  {% endif %}
+
+  {% if assigned_materials %}
+    <div class="alert alert-info" role="alert">
+      <strong>Matériels rattachés ({{ assigned_materials|length }}) :</strong>
+      L'archivage de cette salle détachera automatiquement les équipements suivants vers l'inventaire mobile :
+      <ul class="mt-xs">
+        {% for mat in assigned_materials %}
+          <li><code>{{ mat.inventory_code }}</code> — {{ mat.name }}</li>
+        {% endfor %}
+      </ul>
     </div>
   {% endif %}
 
   <form method="post">
     {% csrf_token %}
     <div class="actions-group">
-      <button type="submit" class="btn btn-danger">Confirm Soft Deletion (Archive)</button>
-      <a href="{{ cancel_url }}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-danger">Confirmer l'archivage</button>
+      <a href="{{ cancel_url }}" class="btn btn-outline">Conserver actif</a>
     </div>
   </form>
 </div>

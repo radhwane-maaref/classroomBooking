@@ -11,12 +11,12 @@ from resources.validators import validate_meaningful_text
 
 class Booking(models.Model):
     class ResourceType(models.TextChoices):
-        CLASSROOM = "CLASSROOM", "Classroom"
-        GADGET = "GADGET", "University Gadget"
+        CLASSROOM = "CLASSROOM", "Salle"
+        GADGET = "GADGET", "Équipement universitaire"
 
     class Status(models.TextChoices):
-        CONFIRMED = "CONFIRMED", "Confirmed"
-        CANCELLED = "CANCELLED", "Cancelled"
+        CONFIRMED = "CONFIRMED", "Confirmée"
+        CANCELLED = "CANCELLED", "Annulée"
 
     professor = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings"
@@ -74,44 +74,45 @@ class Booking(models.Model):
         self.cancellation_reason = (reason or "")[:200]
         self.save(update_fields=["status", "cancelled_at", "cancelled_by", "cancellation_reason"])
 
-
     def clean(self):
         super().clean()
         errors = {}
         has_room = self.classroom_id is not None
         has_gadget = self.gadget_id is not None
         if has_room == has_gadget:
-            raise ValidationError("Select either a single Classroom OR a single University Gadget.")
+            raise ValidationError("Sélectionnez soit une seule salle, soit un seul équipement universitaire.")
 
         if has_room:
             self.resource_type = self.ResourceType.CLASSROOM
             if self.classroom.is_deleted or not self.classroom.is_operational:
-                errors["classroom"] = "This classroom is unavailable or closed for maintenance."
+                errors["classroom"] = "Cette salle est indisponible ou fermée pour maintenance."
         else:
             self.resource_type = self.ResourceType.GADGET
             if self.gadget.is_deleted or not self.gadget.is_bookable:
-                errors["gadget"] = "This gadget is archived or under maintenance."
+                errors["gadget"] = "Cet équipement est archivé ou en maintenance."
 
         if self.start_time and self.end_time:
             ls = timezone.localtime(self.start_time)
             le = timezone.localtime(self.end_time)
             self.booking_date = ls.date()
             if ls.date() != le.date():
-                errors["end_time"] = "Start and end times must be on the same calendar day."
+                errors["end_time"] = "Les heures de début et de fin doivent être sur la même journée."
             elif self.end_time <= self.start_time:
-                errors["end_time"] = "End time must be strictly after start time."
+                errors["end_time"] = "L'heure de fin doit être strictement postérieure à l'heure de début."
             else:
                 dur = self.end_time - self.start_time
                 if dur < timedelta(minutes=30):
-                    errors["end_time"] = "Minimum booking duration is 30 minutes."
+                    errors["end_time"] = "La durée minimale d'une réservation est de 30 minutes."
                 elif dur > timedelta(hours=6):
-                    errors["end_time"] = "Maximum single booking duration is 6 hours."
+                    errors["end_time"] = "La durée maximale d'une réservation est de 6 heures."
                 oh = getattr(settings, "UNIVERSITY_OPEN_HOUR", 8)
                 ch = getattr(settings, "UNIVERSITY_CLOSE_HOUR", 20)
                 if ls.hour < oh or le.hour > ch or (le.hour == ch and le.minute > 0):
-                    errors["start_time"] = f"Bookings must fall within university hours ({oh:02d}:00–{ch:02d}:00)."
+                    errors["start_time"] = (
+                        f"Les réservations doivent être comprises dans les horaires d'ouverture ({oh:02d}:00–{ch:02d}:00)."
+                    )
                 if self.pk is None and self.status == self.Status.CONFIRMED and self.start_time < timezone.now():
-                    errors["start_time"] = "Cannot create a booking in the past."
+                    errors["start_time"] = "Impossible de créer une réservation dans le passé."
 
         if not errors and self.status == self.Status.CONFIRMED and self.start_time and self.end_time:
             qs = Booking.objects.filter(
@@ -125,11 +126,10 @@ class Booking(models.Model):
                 cs = timezone.localtime(conflict.start_time).strftime("%H:%M")
                 ce = timezone.localtime(conflict.end_time).strftime("%H:%M")
                 raise ValidationError(
-                    f"Already booked from {cs} to {ce} by {conflict.professor.display_name}."
+                    f"Déjà réservé de {cs} à {ce} par {conflict.professor.display_name}."
                 )
         if errors:
             raise ValidationError(errors)
 
     def __str__(self) -> str:
         return f"{self.target_resource} | {self.booking_date} ({self.professor.display_name})"
-

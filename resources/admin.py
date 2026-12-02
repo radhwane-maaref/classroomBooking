@@ -15,10 +15,18 @@ class ClassroomAdmin(admin.ModelAdmin):
 
 @admin.register(Gadget)
 class GadgetAdmin(admin.ModelAdmin):
-    list_display = ("inventory_code", "name", "category", "brand_model", "condition_status", "is_deleted")
-    list_filter = ("category", "condition_status", "is_deleted")
-    search_fields = ("inventory_code", "name", "brand_model", "storage_location")
+    list_display = (
+        "inventory_code",
+        "name",
+        "category",
+        "brand_model",
+        "assigned_classroom",
+        "condition_status",
+        "is_deleted",
+    )
+    list_filter = ("category", "condition_status", "assigned_classroom", "is_deleted")
+    search_fields = ("inventory_code", "name", "brand_model", "storage_location", "assigned_classroom__code")
 
     def get_queryset(self, request):
-        return Gadget.all_objects.all()
+        return Gadget.all_objects.select_related("assigned_classroom").all()
 

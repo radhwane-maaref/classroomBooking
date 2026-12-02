@@ -2,13 +2,20 @@ import hashlib
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.cache import cache
 from django.db.models import Q
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, ListView, UpdateView
 
-from .forms import AdminUserCreateForm, AdminUserUpdateForm, HardenedAuthenticationForm
+from .forms import (
+    AdminUserCreateForm,
+    AdminUserUpdateForm,
+    HardenedAuthenticationForm,
+    ProfessorSignUpForm,
+)
 from .mixins import UniversityAdminRequiredMixin
 from .models import User
 
@@ -43,7 +50,7 @@ class CustomLoginView(LoginView):
             form.errors.clear()
             form.add_error(
                 None,
-                "Too many failed sign-in attempts. Please wait 10 minutes before trying again.",
+                "Trop de tentatives de connexion échouées. Veuillez patienter 10 minutes avant de réessayer.",
             )
             return self.render_to_response(self.get_context_data(form=form), status=429)
 
@@ -52,7 +59,7 @@ class CustomLoginView(LoginView):
     def form_valid(self, form):
         username = form.cleaned_data.get("username", "")
         cache.delete(_rate_limit_cache_key(self.request, username))
-        messages.success(self.request, f"Welcome back, {form.get_user().display_name}!")
+        messages.success(self.request, f"Bienvenue, {form.get_user().display_name}.")
         return super().form_valid(form)
 
     def form_invalid(self, form):
@@ -64,12 +71,33 @@ class CustomLoginView(LoginView):
         return super().form_invalid(form)
 
 
+class ProfessorSignUpView(CreateView):
+    model = User
+    form_class = ProfessorSignUpForm
+    template_name = "accounts/signup.html"
+    success_url = reverse_lazy("bookings:dashboard")
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            return redirect("bookings:dashboard")
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        login(self.request, self.object)
+        messages.success(
+            self.request,
+            f"Compte professeur créé avec succès. Bienvenue, {self.object.display_name}.",
+        )
+        return response
+
+
 class CustomLogoutView(LogoutView):
     http_method_names = ["post", "options"]
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            messages.info(request, "You have been securely signed out.")
+            messages.info(request, "Vous avez été déconnecté en toute sécurité.")
         return super().dispatch(request, *args, **kwargs)
 
 
@@ -106,7 +134,7 @@ class UserCreateView(UniversityAdminRequiredMixin, CreateView):
         response = super().form_valid(form)
         messages.success(
             self.request,
-            f"Account '{self.object.username}' ({self.object.get_role_display()}) created successfully.",
+            f"Le compte « {self.object.username} » ({self.object.get_role_display()}) a été créé avec succès.",
         )
         return response
 
@@ -126,7 +154,6 @@ class UserUpdateView(UniversityAdminRequiredMixin, UpdateView):
         response = super().form_valid(form)
         messages.success(
             self.request,
-            f"Account '{self.object.username}' updated successfully.",
+            f"Le compte « {self.object.username} » a été mis à jour avec succès.",
         )
         return response
-

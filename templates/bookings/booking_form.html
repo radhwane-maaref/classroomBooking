@@ -1,71 +1,86 @@
 {% extends "base.html" %}
-{% block title %}Create Reservation — UniBook{% endblock %}
+{% block title %}Nouvelle réservation | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Reserve Classroom or University Gadget</h1>
-    <p class="subtitle">Bookings are permitted within university operating hours (08:00–20:00), up to 6 hours per reservation.</p>
+    <h1>Réserver une salle ou un équipement</h1>
+    <p class="subtitle">Les réservations sont autorisées pendant les horaires d'ouverture (08h00 à 20h00), jusqu'à 6 heures par séance, avec détection automatique des conflits.</p>
   </div>
-  <a href="{% url 'bookings:dashboard' %}" class="btn btn-outline">Back to Availability</a>
+  <a href="{% url 'bookings:dashboard' %}" class="btn btn-outline">Retour aux disponibilités</a>
 </div>
 
-<div class="card">
-  {% if form.non_field_errors %}
-    <div class="alert alert-danger">
-      {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
-    </div>
-  {% endif %}
-
-  <form method="post" novalidate>
-    {% csrf_token %}
-
-    <div class="form-group">
-      <label for="{{ form.resource_type.id_for_label }}">Resource Type</label>
-      {{ form.resource_type }}
-      {% for err in form.resource_type.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-    </div>
-
-    <div class="form-group" id="classroom-field-group">
-      <label for="{{ form.classroom.id_for_label }}">Select Classroom</label>
-      {{ form.classroom }}
-      {% for err in form.classroom.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-    </div>
-
-    <div class="form-group" id="gadget-field-group">
-      <label for="{{ form.gadget.id_for_label }}">Select University Gadget / Lab Material</label>
-      {{ form.gadget }}
-      {% for err in form.gadget.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label for="{{ form.booking_date.id_for_label }}">Date</label>
-        {{ form.booking_date }}
-        {% for err in form.booking_date.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+<div class="form-with-aside">
+  <div class="card">
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
       </div>
-      <div class="form-group">
-        <label for="{{ form.start_hour.id_for_label }}">Start Hour</label>
-        {{ form.start_hour }}
-        {% for err in form.start_hour.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-      </div>
-      <div class="form-group">
-        <label for="{{ form.end_hour.id_for_label }}">End Hour</label>
-        {{ form.end_hour }}
-        {% for err in form.end_hour.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-      </div>
-    </div>
+    {% endif %}
 
-    <div class="form-group">
-      <label for="{{ form.purpose.id_for_label }}">Academic Purpose / Course Session</label>
-      {{ form.purpose }}
-      <div class="help-text">Provide a meaningful course title or laboratory activity description.</div>
-      {% for err in form.purpose.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-    </div>
+    <form method="post" novalidate>
+      {% csrf_token %}
 
-    <div class="actions-group">
-      <button type="submit" class="btn btn-accent">Confirm Reservation</button>
-      <a href="{% url 'bookings:dashboard' %}" class="btn btn-outline">Cancel</a>
+      <div class="form-group">
+        <label for="{{ form.resource_type.id_for_label }}">{{ form.resource_type.label }}</label>
+        {{ form.resource_type }}
+        {% for err in form.resource_type.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group" id="classroom-field-group">
+        <label for="{{ form.classroom.id_for_label }}">{{ form.classroom.label }}</label>
+        {{ form.classroom }}
+        {% for err in form.classroom.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group" id="gadget-field-group">
+        <label for="{{ form.gadget.id_for_label }}">{{ form.gadget.label }}</label>
+        {{ form.gadget }}
+        {% for err in form.gadget.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="{{ form.booking_date.id_for_label }}">{{ form.booking_date.label }}</label>
+          {{ form.booking_date }}
+          {% for err in form.booking_date.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.start_hour.id_for_label }}">{{ form.start_hour.label }}</label>
+          {{ form.start_hour }}
+          {% for err in form.start_hour.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.end_hour.id_for_label }}">{{ form.end_hour.label }}</label>
+          {{ form.end_hour }}
+          {% for err in form.end_hour.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.purpose.id_for_label }}">{{ form.purpose.label }}</label>
+        {{ form.purpose }}
+        <div class="help-text">Indiquez le code du cours, l'intitulé de la séance ou l'activité de laboratoire.</div>
+        {% for err in form.purpose.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="actions-group">
+        <button type="submit" class="btn btn-accent">Confirmer la réservation</button>
+        <a href="{% url 'bookings:dashboard' %}" class="btn btn-outline">Annuler</a>
+      </div>
+    </form>
+  </div>
+
+  <aside class="card card-compact" aria-label="Règles de réservation">
+    <div class="card-header">
+      <h2>Règles de planification</h2>
     </div>
-  </form>
+    <ul class="rules-list">
+      <li><strong>Horaires d'ouverture :</strong> Créneaux entre <span class="time-tabular">08:00</span> et <span class="time-tabular">20:00</span> par tranches de 30 minutes.</li>
+      <li><strong>Durée maximale :</strong> Une réservation unique peut durer jusqu'à 6 heures.</li>
+      <li><strong>Protection anti-conflits :</strong> Tout chevauchement sur une même salle ou un même équipement est bloqué automatiquement.</li>
+      <li><strong>Maintenance :</strong> Les salles fermées et équipements en maintenance sont exclus de la réservation.</li>
+      <li><strong>Annulations :</strong> Les réservations à venir peuvent être annulées à tout moment depuis <a href="{% url 'bookings:my_bookings' %}">Mes réservations</a>.</li>
+    </ul>
+  </aside>
 </div>
 {% endblock %}

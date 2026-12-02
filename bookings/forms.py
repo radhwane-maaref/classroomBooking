@@ -15,7 +15,7 @@ def _parse_hhmm(value: str) -> time:
     try:
         return datetime.strptime(value, "%H:%M").time()
     except (TypeError, ValueError) as exc:
-        raise ValidationError("Invalid time format. Use HH:MM.") from exc
+        raise ValidationError("Format d'heure invalide. Utilisez HH:MM.") from exc
 
 
 class AvailabilityFilterForm(forms.Form):
@@ -33,7 +33,7 @@ class AvailabilityFilterForm(forms.Form):
         required=False,
         max_length=100,
         widget=forms.TextInput(
-            attrs={"class": "form-control", "placeholder": "Search code, room, building, model..."}
+            attrs={"class": "form-control", "placeholder": "Code, salle ou modèle..."}
         ),
     )
 
@@ -67,43 +67,64 @@ class AvailabilityFilterForm(forms.Form):
             end_t = min(end_dt_tmp.time(), time(20, 0))
             end_str = end_t.strftime("%H:%M")
 
+        if not self.is_bound:
+            self.initial["booking_date"] = target_date
+            self.initial["start_hour"] = start_str
+            self.initial["end_hour"] = end_str
+        else:
+            mutable = self.data.copy()
+            if not mutable.get("start_hour"):
+                mutable["start_hour"] = start_str
+            if not mutable.get("end_hour"):
+                mutable["end_hour"] = end_str
+            self.data = mutable
+
         start_dt, end_dt = build_slot_datetimes(target_date, start_t, end_t)
         return target_date, start_dt, end_dt, start_str, end_str
 
 
 class BookingCreateForm(forms.Form):
     resource_type = forms.ChoiceField(
+        label="Type de ressource",
         choices=Booking.ResourceType.choices,
         widget=forms.Select(attrs={"class": "form-select", "id": "id_resource_type"}),
     )
     classroom = forms.ModelChoiceField(
+        label="Salle",
         queryset=Classroom.objects.filter(is_operational=True),
         required=False,
-        empty_label="-- Select an active Classroom --",
+        empty_label="-- Sélectionnez une salle active --",
         widget=forms.Select(attrs={"class": "form-select", "id": "id_classroom"}),
     )
     gadget = forms.ModelChoiceField(
+        label="Équipement / Matériel de laboratoire",
         queryset=Gadget.objects.exclude(condition_status=Gadget.ConditionStatus.MAINTENANCE),
         required=False,
-        empty_label="-- Select an available University Gadget --",
+        empty_label="-- Sélectionnez un équipement disponible --",
         widget=forms.Select(attrs={"class": "form-select", "id": "id_gadget"}),
     )
     booking_date = forms.DateField(
+        label="Date",
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
     )
     start_hour = forms.ChoiceField(
-        choices=[], widget=forms.Select(attrs={"class": "form-select"})
+        label="Heure de début",
+        choices=[],
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     end_hour = forms.ChoiceField(
-        choices=[], widget=forms.Select(attrs={"class": "form-select"})
+        label="Heure de fin",
+        choices=[],
+        widget=forms.Select(attrs={"class": "form-select"}),
     )
     purpose = forms.CharField(
+        label="Objet académique / Séance de cours",
         max_length=200,
         validators=[validate_meaningful_text],
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "e.g. CS302 Computer Networks Lecture / Physics Optics Lab",
+                "placeholder": "ex. Cours réseaux informatiques L3 / TP optique physique",
             }
         ),
     )
@@ -127,12 +148,12 @@ class BookingCreateForm(forms.Form):
 
         if r_type == Booking.ResourceType.CLASSROOM:
             if not classroom:
-                self.add_error("classroom", "Please choose the classroom you wish to book.")
+                self.add_error("classroom", "Veuillez choisir la salle à réserver.")
             cleaned_data["gadget"] = None
             gadget = None
         elif r_type == Booking.ResourceType.GADGET:
             if not gadget:
-                self.add_error("gadget", "Please choose the university gadget you wish to book.")
+                self.add_error("gadget", "Veuillez choisir l'équipement universitaire à réserver.")
             cleaned_data["classroom"] = None
             classroom = None
 

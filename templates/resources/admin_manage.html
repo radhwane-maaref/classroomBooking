@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Console CRUD Administration | UniBook{% endblock %}
+
+{% block content %}
+<div
+  id="admin-crud-app"
+  data-classrooms-api="{% url 'resources:api_classroom_list' %}"
+  data-materials-api="{% url 'resources:api_material_list' %}"
+>
+  <form id="crud-csrf-holder" hidden>{% csrf_token %}</form>
+
+  <div class="page-header">
+    <div>
+      <h1>Administration des salles et du matériel</h1>
+      <p class="subtitle">
+        Console réservée à l'administration universitaire : création, modification, rattachement salle&ndash;matériel, recherche et archivage sécurisé.
+      </p>
+    </div>
+    <div class="actions-group">
+      <button type="button" id="btn-open-classroom-create" class="btn btn-primary">+ Nouvelle salle</button>
+      <button type="button" id="btn-open-material-create" class="btn btn-accent">+ Nouveau matériel</button>
+    </div>
+  </div>
+
+  <div id="crud-feedback" class="alert" role="status" aria-live="polite" hidden></div>
+
+  <div class="tabs-bar">
+    <div class="tabs-group" role="tablist" aria-label="Ressources à gérer">
+      <button
+        type="button"
+        id="tab-btn-classrooms"
+        class="tab-btn is-active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-classrooms"
+      >
+        Salles <span id="count-classrooms" class="tab-count">0</span>
+      </button>
+      <button
+        type="button"
+        id="tab-btn-materials"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-materials"
+      >
+        Matériels &amp; Équipements <span id="count-materials" class="tab-count">0</span>
+      </button>
+    </div>
+    <div class="actions-group">
+      <a href="{% url 'resources:archived_list' %}" class="btn btn-sm btn-outline">Voir les archives</a>
+    </div>
+  </div>
+
+  <!-- PANEL: CLASSROOMS -->
+  <section id="panel-classrooms" role="tabpanel" aria-labelledby="tab-btn-classrooms">
+    <div class="card card-compact">
+      <form id="classroom-filter-form" class="filter-bar">
+        <div class="form-group">
+          <label for="filter-room-q">Recherche</label>
+          <input type="search" id="filter-room-q" class="form-control" placeholder="Code, nom, bâtiment...">
+        </div>
+        <div class="form-group">
+          <label for="filter-room-type">Type de salle</label>
+          <select id="filter-room-type" class="form-select">
+            <option value="">Tous les types</option>
+            {% for val, label in room_type_choices %}
+              <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filter-room-operational">État</label>
+          <select id="filter-room-operational" class="form-select">
+            <option value="">Tous</option>
+            <option value="true">Opérationnelle</option>
+            <option value="false">En maintenance</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filter-room-capacity">Capacité min.</label>
+          <input type="number" id="filter-room-capacity" class="form-control" min="1" placeholder="ex. 30">
+        </div>
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" id="filter-room-archived" class="form-check-input">
+            <label for="filter-room-archived">Inclure archivées</label>
+          </div>
+        </div>
+        <div class="form-group filter-actions">
+          <button type="submit" class="btn btn-primary">Filtrer</button>
+          <button type="button" id="btn-reset-room-filters" class="btn btn-outline">Réinitialiser</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code &amp; Nom</th>
+              <th>Bâtiment / Étage</th>
+              <th>Type &amp; Capacité</th>
+              <th>Matériels rattachés</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="classroom-table-body">
+            <tr><td colspan="6" class="empty-cell">Chargement des salles...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="classroom-pagination" class="pagination-bar" hidden></div>
+    </div>
+  </section>
+
+  <!-- PANEL: MATERIALS -->
+  <section id="panel-materials" role="tabpanel" aria-labelledby="tab-btn-materials" hidden>
+    <div class="card card-compact">
+      <form id="material-filter-form" class="filter-bar">
+        <div class="form-group">
+          <label for="filter-mat-q">Recherche</label>
+          <input type="search" id="filter-mat-q" class="form-control" placeholder="Code inventaire, modèle, lieu...">
+        </div>
+        <div class="form-group">
+          <label for="filter-mat-category">Catégorie</label>
+          <select id="filter-mat-category" class="form-select">
+            <option value="">Toutes les catégories</option>
+            {% for val, label in category_choices %}
+              <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filter-mat-condition">État</label>
+          <select id="filter-mat-condition" class="form-select">
+            <option value="">Tous les états</option>
+            {% for val, label in condition_choices %}
+              <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filter-mat-classroom">Salle rattachée</label>
+          <select id="filter-mat-classroom" class="form-select">
+            <option value="">Toutes les affectations</option>
+            <option value="unassigned">Matériel mobile (non rattaché)</option>
+            {% for room in active_classrooms %}
+              <option value="{{ room.pk }}">{{ room.code }} — {{ room.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" id="filter-mat-archived" class="form-check-input">
+            <label for="filter-mat-archived">Inclure archivés</label>
+          </div>
+        </div>
+        <div class="form-group filter-actions">
+          <button type="submit" class="btn btn-primary">Filtrer</button>
+          <button type="button" id="btn-reset-mat-filters" class="btn btn-outline">Réinitialiser</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Inventaire &amp; Désignation</th>
+              <th>Catégorie</th>
+              <th>Marque / Modèle</th>
+              <th>Salle rattachée &amp; Retrait</th>
+              <th>État</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="material-table-body">
+            <tr><td colspan="6" class="empty-cell">Chargement du matériel...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="material-pagination" class="pagination-bar" hidden></div>
+    </div>
+  </section>
+
+  <!-- MODAL: CLASSROOM CREATE / EDIT -->
+  <dialog id="classroom-modal" class="crud-modal" aria-labelledby="classroom-modal-title">
+    <form id="classroom-form" novalidate>
+      <div class="crud-modal-header">
+        <h2 id="classroom-modal-title">Nouvelle salle</h2>
+        <button type="button" class="btn btn-sm btn-outline modal-close-btn" data-close-modal="classroom-modal">Fermer</button>
+      </div>
+      <div class="crud-modal-body">
+        <div id="classroom-form-error" class="alert alert-danger" role="alert" hidden></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="room-code">Code salle *</label>
+            <input type="text" id="room-code" name="code" class="form-control" required placeholder="ex. B1-102 ou AMPHI-A">
+            <div class="field-error" data-error-for="code"></div>
+          </div>
+          <div class="form-group">
+            <label for="room-name">Nom de la salle *</label>
+            <input type="text" id="room-name" name="name" class="form-control" required placeholder="ex. Salle Ada Lovelace">
+            <div class="field-error" data-error-for="name"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="room-building">Bâtiment *</label>
+            <input type="text" id="room-building" name="building" class="form-control" required placeholder="ex. Bâtiment Ingénierie B">
+            <div class="field-error" data-error-for="building"></div>
+          </div>
+          <div class="form-group">
+            <label for="room-floor">Étage *</label>
+            <input type="number" id="room-floor" name="floor" class="form-control" min="-2" max="20" value="0" required>
+            <div class="field-error" data-error-for="floor"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="room-type">Type de salle *</label>
+            <select id="room-type" name="room_type" class="form-select" required>
+              {% for val, label in room_type_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error" data-error-for="room_type"></div>
+          </div>
+          <div class="form-group">
+            <label for="room-capacity">Capacité (places) *</label>
+            <input type="number" id="room-capacity" name="capacity" class="form-control" min="6" max="600" value="40" required>
+            <div class="field-error" data-error-for="capacity"></div>
+          </div>
+        </div>
+
+        <div class="checkbox-grid">
+          <div class="form-check">
+            <input type="checkbox" id="room-has-projector" name="has_projector" class="form-check-input">
+            <label for="room-has-projector">Vidéoprojecteur fixe</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" id="room-has-smartboard" name="has_smartboard" class="form-check-input">
+            <label for="room-has-smartboard">Tableau interactif</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" id="room-has-ac" name="has_air_conditioning" class="form-check-input" checked>
+            <label for="room-has-ac">Climatisation</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" id="room-has-lab" name="has_lab_workstations" class="form-check-input">
+            <label for="room-has-lab">Postes / paillasses labo</label>
+          </div>
+          <div class="form-check">
+            <input type="checkbox" id="room-is-operational" name="is_operational" class="form-check-input" checked>
+            <label for="room-is-operational">Salle opérationnelle</label>
+          </div>
+        </div>
+        <div class="field-error" data-error-for="has_lab_workstations"></div>
+
+        <div class="form-group">
+          <label for="room-description">Description</label>
+          <textarea id="room-description" name="description" class="form-control" rows="2" placeholder="Notes facultatives sur la salle..."></textarea>
+          <div class="field-error" data-error-for="description"></div>
+        </div>
+      </div>
+      <div class="crud-modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="classroom-modal">Annuler</button>
+        <button type="submit" id="classroom-submit-btn" class="btn btn-primary">Enregistrer la salle</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: MATERIAL CREATE / EDIT -->
+  <dialog id="material-modal" class="crud-modal" aria-labelledby="material-modal-title">
+    <form id="material-form" novalidate>
+      <div class="crud-modal-header">
+        <h2 id="material-modal-title">Nouveau matériel</h2>
+        <button type="button" class="btn btn-sm btn-outline modal-close-btn" data-close-modal="material-modal">Fermer</button>
+      </div>
+      <div class="crud-modal-body">
+        <div id="material-form-error" class="alert alert-danger" role="alert" hidden></div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mat-inventory-code">Code d'inventaire *</label>
+            <input type="text" id="mat-inventory-code" name="inventory_code" class="form-control" required placeholder="ex. PROJ-EPSON-01 ou LAB-OSC-02">
+            <div class="field-error" data-error-for="inventory_code"></div>
+          </div>
+          <div class="form-group">
+            <label for="mat-name">Nom de l'équipement *</label>
+            <input type="text" id="mat-name" name="name" class="form-control" required placeholder="ex. Vidéoprojecteur laser Full HD">
+            <div class="field-error" data-error-for="name"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mat-category">Catégorie *</label>
+            <select id="mat-category" name="category" class="form-select" required>
+              {% for val, label in category_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error" data-error-for="category"></div>
+          </div>
+          <div class="form-group">
+            <label for="mat-condition">État / Disponibilité *</label>
+            <select id="mat-condition" name="condition_status" class="form-select" required>
+              {% for val, label in condition_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error" data-error-for="condition_status"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mat-brand-model">Marque / Modèle *</label>
+            <input type="text" id="mat-brand-model" name="brand_model" class="form-control" required placeholder="ex. Epson EB-FH52">
+            <div class="field-error" data-error-for="brand_model"></div>
+          </div>
+          <div class="form-group">
+            <label for="mat-assigned-classroom">Salle rattachée (optionnel)</label>
+            <select id="mat-assigned-classroom" name="assigned_classroom" class="form-select">
+              <option value="">— Matériel mobile (aucune salle fixe) —</option>
+              {% for room in active_classrooms %}
+                <option value="{{ room.pk }}">{{ room.code }} — {{ room.name }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error" data-error-for="assigned_classroom"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="mat-storage-location">Lieu de retrait et de retour *</label>
+          <input type="text" id="mat-storage-location" name="storage_location" class="form-control" required placeholder="ex. Bureau matériel informatique - Bâtiment A, Salle 004">
+          <div class="field-error" data-error-for="storage_location"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="mat-specifications">Spécifications techniques</label>
+          <textarea id="mat-specifications" name="specifications" class="form-control" rows="2" placeholder="Luminosité, connectique, puissance, accessoires inclus..."></textarea>
+          <div class="field-error" data-error-for="specifications"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="mat-safety-notes">Consignes de sécurité et d'utilisation</label>
+          <textarea id="mat-safety-notes" name="safety_and_usage_notes" class="form-control" rows="2" placeholder="Obligatoire (15 caractères min.) pour le matériel de laboratoire et de mesure."></textarea>
+          <div class="field-error" data-error-for="safety_and_usage_notes"></div>
+        </div>
+      </div>
+      <div class="crud-modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="material-modal">Annuler</button>
+        <button type="submit" id="material-submit-btn" class="btn btn-accent">Enregistrer le matériel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: DELETE CONFIRMATION -->
+  <dialog id="delete-confirm-modal" class="crud-modal crud-modal-sm" aria-labelledby="delete-modal-title">
+    <div class="crud-modal-header">
+      <h2 id="delete-modal-title">Confirmer l'archivage</h2>
+      <button type="button" class="btn btn-sm btn-outline modal-close-btn" data-close-modal="delete-confirm-modal">Fermer</button>
+    </div>
+    <div class="crud-modal-body">
+      <p id="delete-modal-message"></p>
+      <div id="delete-modal-warnings"></div>
+    </div>
+    <div class="crud-modal-footer">
+      <button type="button" class="btn btn-outline" data-close-modal="delete-confirm-modal">Conserver actif</button>
+      <button type="button" id="btn-confirm-delete" class="btn btn-danger">Confirmer l'archivage</button>
+    </div>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'js/admin_crud.js' %}"></script>
+{% endblock %}

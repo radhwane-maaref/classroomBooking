@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied
 
 class AuthenticatedUserRequiredMixin(AccessMixin):
     """
-    Ensures the user is logged in and active before exploiting classrooms, gadgets, or bookings.
+    Ensures the user is logged in and active before accessing classrooms, gadgets, or bookings.
     Unauthenticated visitors are redirected to the login page.
     """
 
@@ -25,5 +25,5 @@ class UniversityAdminRequiredMixin(AccessMixin):
         if not request.user.is_authenticated or not request.user.is_active:
             return self.handle_no_permission()
         if not getattr(request.user, "is_university_admin", False):
-            raise PermissionDenied("Only University Administration can perform this action.")
+            raise PermissionDenied("Seule l'administration universitaire peut effectuer cette action.")
         return super().dispatch(request, *args, **kwargs)

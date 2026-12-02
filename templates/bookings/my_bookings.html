@@ -1,57 +1,92 @@
 {% extends "base.html" %}
-{% block title %}My Bookings — UniBook{% endblock %}
+{% block title %}Mes réservations | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>My Reservations</h1>
-    <p class="subtitle">Manage your upcoming classroom and equipment bookings.</p>
+    <h1>Mes réservations</h1>
+    <p class="subtitle">Consultez vos réservations de salles et d'équipements, ou annulez les créneaux à venir dont vous n'avez plus besoin.</p>
   </div>
-  <a href="{% url 'bookings:booking_create' %}" class="btn btn-accent">+ New Booking</a>
+  <a href="{% url 'bookings:booking_create' %}" class="btn btn-accent">+ Nouvelle réservation</a>
 </div>
 
-<div class="card table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Resource</th>
-        <th>Date</th>
-        <th>Hours</th>
-        <th>Purpose</th>
-        <th>Status</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for b in bookings %}
-      <tr>
-        <td><span class="badge badge-neutral">{{ b.get_resource_type_display }}</span></td>
-        <td><strong>{{ b.target_resource }}</strong></td>
-        <td>{{ b.booking_date|date:"Y-m-d" }}</td>
-        <td>{{ b.start_time|time:"H:i" }} – {{ b.end_time|time:"H:i" }}</td>
-        <td>{{ b.purpose }}</td>
-        <td>
-          {% if b.status == "CONFIRMED" %}
-            <span class="badge badge-available">Confirmed</span>
-          {% else %}
-            <span class="badge badge-booked">Cancelled</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if b.is_cancellable %}
-            <form method="post" action="{% url 'bookings:booking_cancel' b.pk %}" class="inline-form">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
-            </form>
-          {% else %}
-            <span class="muted">—</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="7" class="muted">You have not created any reservations yet.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card table-card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Ressource</th>
+          <th>Date</th>
+          <th>Créneau</th>
+          <th>Objet</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td><span class="badge badge-neutral">{{ b.get_resource_type_display }}</span></td>
+          <td>
+            {% if b.classroom %}
+              <div class="cell-title">
+                <a href="{% url 'resources:classroom_detail' b.classroom.pk %}?date={{ b.booking_date|date:'Y-m-d' }}" class="code-tag">{{ b.classroom.code }}</a>
+                <span class="cell-sub">{{ b.classroom.name }}</span>
+              </div>
+            {% elif b.gadget %}
+              <div class="cell-title">
+                <a href="{% url 'resources:gadget_detail' b.gadget.pk %}?date={{ b.booking_date|date:'Y-m-d' }}" class="code-tag">{{ b.gadget.inventory_code }}</a>
+                <span class="cell-sub">{{ b.gadget.name }}</span>
+              </div>
+            {% else %}
+              <strong>{{ b.target_resource }}</strong>
+            {% endif %}
+          </td>
+          <td class="time-tabular">{{ b.booking_date|date:"d/m/Y" }}</td>
+          <td class="time-tabular">{{ b.start_time|time:"H:i" }}&ndash;{{ b.end_time|time:"H:i" }}</td>
+          <td>{{ b.purpose }}</td>
+          <td>
+            {% if b.status == "CONFIRMED" %}
+              <span class="badge badge-available">Confirmée</span>
+            {% else %}
+              <span class="badge badge-booked">Annulée</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if b.is_cancellable %}
+              <form method="post" action="{% url 'bookings:booking_cancel' b.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">Annuler</button>
+              </form>
+            {% else %}
+              <span class="muted text-small">Clôturée</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-cell">
+            Vous n'avez encore effectué aucune réservation.
+            <a href="{% url 'bookings:booking_create' %}">Créer votre première réservation</a>.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+    <nav class="pagination-bar" aria-label="Pagination de mes réservations">
+      <span class="pagination-info">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
+      <div class="actions-group">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-sm btn-outline">Précédent</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="btn btn-sm btn-outline">Suivant</a>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
 </div>
 {% endblock %}

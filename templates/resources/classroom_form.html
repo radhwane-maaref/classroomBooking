@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}{% if object %}Edit Classroom{% else %}Add Classroom{% endif %} — UniBook{% endblock %}
+{% block title %}{% if object %}Modifier la salle{% else %}Ajouter une salle{% endif %} | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{% if object %}Edit Classroom: {{ object.code }}{% else %}Register University Classroom{% endif %}</h1>
-    <p class="subtitle">All fields are strictly validated so only accurate, official classrooms are published.</p>
+    <h1>{% if object %}Modifier la salle : {{ object.code }}{% else %}Enregistrer une salle universitaire{% endif %}</h1>
+    <p class="subtitle">Saisissez le code officiel, le bâtiment et la capacité d'accueil. Les formats et capacités sont validés selon le type de salle avant publication.</p>
   </div>
-  <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Back to Classrooms</a>
+  <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Retour aux salles</a>
 </div>
 
-<div class="card">
+<div class="card form-narrow">
   <div class="alert alert-info">
-    <strong>Formatting Guidelines:</strong>
-    Room Code must use structured uppercase letters &amp; digits (e.g. <code>B1-102</code>, <code>AMPHI-A</code>, <code>CS-LAB-01</code>).
-    Seating capacity must match the selected room type (e.g. Amphitheater: 60–600; Computer Lab: 10–80 with Dedicated Lab Workstations checked).
+    <strong>Règles de saisie :</strong>
+    Le code salle doit utiliser des lettres majuscules et des chiffres (ex. <code>B1-102</code>, <code>AMPHI-A</code>, <code>CS-LAB-01</code>).
+    La capacité doit correspondre au type sélectionné (ex. Amphithéâtre : 60&ndash;600 ; Salle informatique : 10&ndash;80 avec postes dédiés cochés).
   </div>
 
   {% if form.non_field_errors %}
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
       {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
     </div>
   {% endif %}
@@ -41,8 +41,8 @@
     {% endfor %}
 
     <div class="actions-group">
-      <button type="submit" class="btn btn-primary">{% if object %}Update Classroom{% else %}Publish Classroom{% endif %}</button>
-      <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if object %}Mettre à jour la salle{% else %}Publier la salle{% endif %}</button>
+      <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Annuler</a>
     </div>
   </form>
 </div>

@@ -1,66 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Archived Resources (Soft-Deleted) — UniBook{% endblock %}
+{% block title %}Ressources archivées | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Archived Classrooms &amp; Gadgets</h1>
-    <p class="subtitle">Soft-deleted items preserved for audit history. Restore any item back to the active catalog if needed.</p>
+    <h1>Salles et équipements archivés</h1>
+    <p class="subtitle">Les éléments archivés sont masqués des catalogues actifs tout en conservant l'historique des réservations pour le suivi administratif. Restaurez un élément à tout moment.</p>
   </div>
 </div>
 
-<div class="card table-wrap">
-  <div class="card-header"><h3>Archived Classrooms</h3></div>
-  <table>
-    <thead>
-      <tr><th>Code</th><th>Name</th><th>Building</th><th>Archived At</th><th>Archived By</th><th>Action</th></tr>
-    </thead>
-    <tbody>
-      {% for room in archived_classrooms %}
-      <tr>
-        <td><strong>{{ room.code }}</strong></td>
-        <td>{{ room.name }}</td>
-        <td>{{ room.building }}</td>
-        <td>{{ room.deleted_at|date:"Y-m-d H:i" }}</td>
-        <td>{{ room.deleted_by.display_name|default:"System" }}</td>
-        <td>
-          <form method="post" action="{% url 'resources:classroom_restore' room.pk %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-accent">Restore</button>
-          </form>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="muted">No archived classrooms.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card table-card">
+  <div class="card-header"><h2>Salles archivées</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Nom</th><th>Bâtiment</th><th>Archivée le</th><th>Archivée par</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for room in archived_classrooms %}
+        <tr>
+          <td><span class="code-tag">{{ room.code }}</span></td>
+          <td>{{ room.name }}</td>
+          <td>{{ room.building }}</td>
+          <td class="time-tabular">{{ room.deleted_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ room.deleted_by.display_name|default:"Système" }}</td>
+          <td>
+            <form method="post" action="{% url 'resources:classroom_restore' room.pk %}" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-accent">Restaurer</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-cell">Aucune salle archivée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
-<div class="card table-wrap">
-  <div class="card-header"><h3>Archived University Gadgets</h3></div>
-  <table>
-    <thead>
-      <tr><th>Inventory Tag</th><th>Name</th><th>Category</th><th>Archived At</th><th>Archived By</th><th>Action</th></tr>
-    </thead>
-    <tbody>
-      {% for g in archived_gadgets %}
-      <tr>
-        <td><strong>{{ g.inventory_code }}</strong></td>
-        <td>{{ g.name }}</td>
-        <td>{{ g.get_category_display }}</td>
-        <td>{{ g.deleted_at|date:"Y-m-d H:i" }}</td>
-        <td>{{ g.deleted_by.display_name|default:"System" }}</td>
-        <td>
-          <form method="post" action="{% url 'resources:gadget_restore' g.pk %}" class="inline-form">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-accent">Restore</button>
-          </form>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="muted">No archived gadgets.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card table-card">
+  <div class="card-header"><h2>Équipements archivés</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Code d'inventaire</th><th>Nom</th><th>Catégorie</th><th>Archivé le</th><th>Archivé par</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for g in archived_gadgets %}
+        <tr>
+          <td><span class="code-tag">{{ g.inventory_code }}</span></td>
+          <td>{{ g.name }}</td>
+          <td class="text-small">{{ g.get_category_display }}</td>
+          <td class="time-tabular">{{ g.deleted_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ g.deleted_by.display_name|default:"Système" }}</td>
+          <td>
+            <form method="post" action="{% url 'resources:gadget_restore' g.pk %}" class="inline-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-accent">Restaurer</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-cell">Aucun équipement archivé.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

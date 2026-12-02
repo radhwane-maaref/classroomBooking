@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}403 Access Restricted — UniBook{% endblock %}
+{% block title %}Accès restreint (403) | UniBook{% endblock %}
 {% block content %}
-<div class="card">
-  <h1>403 — Restricted to University Administration</h1>
-  <p class="subtitle">You do not have permission to perform this administrative operation.</p>
-  <p><a href="{% url 'bookings:dashboard' %}" class="btn btn-primary">Return to Availability Dashboard</a></p>
+<div class="card error-card">
+  <div class="error-code">ERREUR 403</div>
+  <h1>Accès réservé à l'administration universitaire</h1>
+  <p>Vous ne disposez pas des autorisations nécessaires pour effectuer cette opération administrative.</p>
+  <a href="{% url 'bookings:dashboard' %}" class="btn btn-primary">Retour au tableau des disponibilités</a>
 </div>
 {% endblock %}

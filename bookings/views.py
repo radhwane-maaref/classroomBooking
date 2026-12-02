@@ -128,10 +128,9 @@ class BookingCreateView(AuthenticatedUserRequiredMixin, FormView):
 
         messages.success(
             self.request,
-            f"Booking confirmed for '{booking.target_resource}' on {booking.booking_date}.",
+            f"Réservation confirmée pour « {booking.target_resource} » le {booking.booking_date:%d/%m/%Y}.",
         )
         return super().form_valid(form)
-
 
 
 class MyBookingsListView(AuthenticatedUserRequiredMixin, ListView):
@@ -154,13 +153,13 @@ class BookingCancelView(AuthenticatedUserRequiredMixin, View):
     def post(self, request, pk, *args, **kwargs):
         booking = get_object_or_404(Booking, pk=pk)
         if booking.professor_id != request.user.id and not request.user.is_university_admin:
-            raise PermissionDenied("You can only cancel your own reservations.")
+            raise PermissionDenied("Vous ne pouvez annuler que vos propres réservations.")
 
         if not booking.is_cancellable:
-            messages.warning(request, "This booking has already ended or been cancelled.")
+            messages.warning(request, "Cette réservation est déjà terminée ou annulée.")
         else:
-            booking.cancel(user=request.user, reason="Cancelled by user")
-            messages.info(request, f"Reservation for '{booking.target_resource}' was cancelled.")
+            booking.cancel(user=request.user, reason="Annulée par l'utilisateur")
+            messages.info(request, f"La réservation pour « {booking.target_resource} » a été annulée.")
 
         next_url = request.POST.get("next", "")
         if next_url == "manage" and request.user.is_university_admin:
@@ -187,4 +186,3 @@ class AllBookingsListView(UniversityAdminRequiredMixin, ListView):
         if date_str:
             qs = qs.filter(booking_date=date_str)
         return qs
-

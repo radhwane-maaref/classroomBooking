@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}{% if object %}Update Account{% else %}Create University Account{% endif %} — UniBook{% endblock %}
+{% block title %}{% if object %}Modifier le compte{% else %}Créer un compte universitaire{% endif %} | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{% if object %}Update Account: {{ object.username }}{% else %}Create University Account{% endif %}</h1>
-    <p class="subtitle">Provision verified Professor or University Administration access.</p>
+    <h1>{% if object %}Modifier le compte : {{ object.username }}{% else %}Créer un compte universitaire{% endif %}</h1>
+    <p class="subtitle">Attribuer des identifiants vérifiés de professeur ou d'administration universitaire.</p>
   </div>
-  <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Back to Users</a>
+  <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Retour aux utilisateurs</a>
 </div>
 
-<div class="card">
+<div class="card form-narrow">
   {% if form.non_field_errors %}
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
       {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
     </div>
   {% endif %}
@@ -35,8 +35,8 @@
     {% endfor %}
 
     <div class="actions-group">
-      <button type="submit" class="btn btn-primary">{% if object %}Save Changes{% else %}Create Account{% endif %}</button>
-      <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if object %}Enregistrer les modifications{% else %}Créer le compte{% endif %}</button>
+      <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Annuler</a>
     </div>
   </form>
 </div>

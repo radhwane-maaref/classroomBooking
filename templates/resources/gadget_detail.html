@@ -1,88 +1,122 @@
 {% extends "base.html" %}
-{% block title %}{{ gadget.inventory_code }} — {{ gadget.name }} | UniBook{% endblock %}
+{% block title %}{{ gadget.inventory_code }} : {{ gadget.name }} | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{{ gadget.inventory_code }} — {{ gadget.name }}</h1>
-    <p class="subtitle">{{ gadget.get_category_display }} &bull; {{ gadget.brand_model }}</p>
+    <h1>{{ gadget.inventory_code }} : {{ gadget.name }}</h1>
+    <p class="subtitle">{{ gadget.get_category_display }} &middot; {{ gadget.brand_model }}</p>
   </div>
   <div class="actions-group">
     {% if gadget.is_bookable %}
-      <a href="{% url 'bookings:booking_create' %}?type=GADGET&amp;gadget={{ gadget.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}" class="btn btn-accent">Book This Gadget</a>
+      <a href="{% url 'bookings:booking_create' %}?type=GADGET&amp;gadget={{ gadget.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}" class="btn btn-accent">Réserver cet équipement</a>
     {% endif %}
     {% if user.is_university_admin %}
-      <a href="{% url 'resources:gadget_edit' gadget.pk %}" class="btn btn-outline">Edit</a>
-      <a href="{% url 'resources:gadget_delete' gadget.pk %}" class="btn btn-danger">Archive</a>
+      <a href="{% url 'resources:gadget_edit' gadget.pk %}" class="btn btn-outline">Modifier</a>
+      <a href="{% url 'resources:gadget_delete' gadget.pk %}" class="btn btn-danger">Archiver</a>
     {% endif %}
-    <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">All Gadgets</a>
+    <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Tous les équipements</a>
   </div>
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h3>Equipment Details &amp; Condition</h3>
+    <h2>Fiche technique et état</h2>
     {% if gadget.is_bookable %}
       <span class="badge badge-available">{{ gadget.get_condition_status_display }}</span>
     {% else %}
       <span class="badge badge-maintenance">{{ gadget.get_condition_status_display }}</span>
     {% endif %}
   </div>
-  <p><strong>Pickup &amp; Return Desk:</strong> {{ gadget.storage_location }}</p>
-  {% if gadget.specifications %}
-    <p><strong>Specifications:</strong> {{ gadget.specifications }}</p>
-  {% endif %}
+  <div class="spec-grid">
+    <div class="spec-item">
+      <div class="spec-label">Lieu de retrait et de retour</div>
+      <div class="spec-value">{{ gadget.storage_location }}</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Modèle et catégorie</div>
+      <div class="spec-value">{{ gadget.brand_model }} &middot; {{ gadget.get_category_display }}</div>
+    </div>
+    <div class="spec-item">
+      <div class="spec-label">Salle rattachée</div>
+      <div class="spec-value">
+        {% if gadget.assigned_classroom %}
+          <a href="{% url 'resources:classroom_detail' gadget.assigned_classroom.pk %}" class="code-tag">{{ gadget.assigned_classroom.code }}</a>
+          <span class="muted">{{ gadget.assigned_classroom.name }}</span>
+        {% else %}
+          <span class="muted">Matériel mobile (non rattaché à une salle fixe)</span>
+        {% endif %}
+      </div>
+    </div>
+    {% if gadget.specifications %}
+      <div class="spec-item">
+        <div class="spec-label">Spécifications techniques</div>
+        <div class="spec-value">{{ gadget.specifications }}</div>
+      </div>
+    {% endif %}
+  </div>
   {% if gadget.safety_and_usage_notes %}
-    <p><strong>Safety &amp; Handling Instructions:</strong> {{ gadget.safety_and_usage_notes }}</p>
+    <div class="alert alert-info mt-1">
+      <strong>Consignes de sécurité et de manipulation :</strong> {{ gadget.safety_and_usage_notes }}
+    </div>
   {% endif %}
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h3>Hourly Schedule for {{ selected_date|date:"l, Y-m-d" }}</h3>
-    <form method="get" class="actions-group">
-      <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control">
-      <button type="submit" class="btn btn-sm btn-primary">View Date</button>
+    <h2>Planning du {{ selected_date|date:"l j F Y" }}</h2>
+    <form method="get" class="inline-date-form">
+      <label for="schedule_date" class="muted text-small">Date</label>
+      <input type="date" id="schedule_date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control input-inline">
+      <button type="submit" class="btn btn-sm btn-primary">Afficher</button>
     </form>
+  </div>
+
+  <div class="timeline-legend" aria-label="Légende des créneaux">
+    <span class="legend-item"><span class="legend-swatch is-free"></span> Disponible</span>
+    <span class="legend-item"><span class="legend-swatch is-booked"></span> Réservé</span>
+    <span class="legend-item"><span class="legend-swatch is-past"></span> Créneau passé</span>
   </div>
 
   <div class="timeline-grid">
     {% for slot in timeline %}
       <div class="slot-box {% if slot.is_booked %}slot-booked{% else %}slot-free{% endif %} {% if slot.is_past %}slot-past{% endif %}">
-        <div><strong>{{ slot.start_label }} – {{ slot.end_label }}</strong></div>
+        <div class="slot-time">{{ slot.start_label }}&ndash;{{ slot.end_label }}</div>
         {% if slot.is_booked %}
-          <div class="field-error">Booked</div>
-          <div class="muted">{{ slot.booking.professor.display_name }}</div>
+          <div class="slot-booked-label">Réservé</div>
+          <div class="slot-booked-by" title="{{ slot.booking.professor.display_name }}">{{ slot.booking.professor.display_name }}</div>
         {% else %}
-          <div><span class="badge badge-available">Free</span></div>
-          {% if not slot.is_past and gadget.is_bookable %}
-            <div>
-              <a href="{% url 'bookings:booking_create' %}?type=GADGET&amp;gadget={{ gadget.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ slot.start_label }}">Reserve</a>
-            </div>
-          {% endif %}
+          <div class="slot-status">
+            <span class="muted text-small">Libre</span>
+            {% if not slot.is_past and gadget.is_bookable %}
+              <a href="{% url 'bookings:booking_create' %}?type=GADGET&amp;gadget={{ gadget.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ slot.start_label }}" class="slot-action">Réserver</a>
+            {% endif %}
+          </div>
         {% endif %}
       </div>
     {% endfor %}
   </div>
 </div>
 
-<div class="card table-wrap">
-  <div class="card-header"><h3>Upcoming Confirmed Reservations</h3></div>
-  <table>
-    <thead>
-      <tr><th>Date</th><th>Hours</th><th>Professor</th><th>Purpose</th></tr>
-    </thead>
-    <tbody>
-      {% for b in upcoming_bookings %}
-      <tr>
-        <td>{{ b.booking_date|date:"Y-m-d" }}</td>
-        <td>{{ b.start_time|time:"H:i" }} – {{ b.end_time|time:"H:i" }}</td>
-        <td>{{ b.professor.display_name }}</td>
-        <td>{{ b.purpose }}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="4" class="muted">No upcoming bookings scheduled for this item.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card table-card">
+  <div class="card-header"><h2>Réservations confirmées à venir</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Horaires</th><th>Professeur</th><th>Objet</th></tr>
+      </thead>
+      <tbody>
+        {% for b in upcoming_bookings %}
+        <tr>
+          <td class="time-tabular">{{ b.booking_date|date:"d/m/Y" }}</td>
+          <td class="time-tabular">{{ b.start_time|time:"H:i" }}&ndash;{{ b.end_time|time:"H:i" }}</td>
+          <td>{{ b.professor.display_name }}</td>
+          <td>{{ b.purpose }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty-cell">Aucune réservation à venir pour cet équipement.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

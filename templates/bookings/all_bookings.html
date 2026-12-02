@@ -1,86 +1,113 @@
 {% extends "base.html" %}
-{% block title %}All University Reservations — UniBook{% endblock %}
+{% block title %}Planning général des réservations | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>University-Wide Booking Schedule</h1>
-    <p class="subtitle">Administrative oversight of all professor reservations.</p>
+    <h1>Planning général universitaire</h1>
+    <p class="subtitle">Supervision administrative de l'ensemble des réservations confirmées et annulées.</p>
   </div>
 </div>
 
-<div class="card">
-  <form method="get" class="form-row">
+<div class="card card-compact">
+  <form method="get" class="filter-bar">
     <div class="form-group">
       <label for="date">Date</label>
       <input type="date" id="date" name="date" value="{{ request.GET.date }}" class="form-control">
     </div>
     <div class="form-group">
-      <label for="resource_type">Resource Type</label>
+      <label for="resource_type">Type de ressource</label>
       <select id="resource_type" name="resource_type" class="form-select">
-        <option value="">All</option>
-        <option value="CLASSROOM" {% if request.GET.resource_type == "CLASSROOM" %}selected{% endif %}>Classroom</option>
-        <option value="GADGET" {% if request.GET.resource_type == "GADGET" %}selected{% endif %}>University Gadget</option>
+        <option value="">Toutes les ressources</option>
+        <option value="CLASSROOM" {% if request.GET.resource_type == "CLASSROOM" %}selected{% endif %}>Salle</option>
+        <option value="GADGET" {% if request.GET.resource_type == "GADGET" %}selected{% endif %}>Équipement universitaire</option>
       </select>
     </div>
     <div class="form-group">
-      <label for="status">Status</label>
+      <label for="status">Statut</label>
       <select id="status" name="status" class="form-select">
-        <option value="">All</option>
-        <option value="CONFIRMED" {% if request.GET.status == "CONFIRMED" %}selected{% endif %}>Confirmed</option>
-        <option value="CANCELLED" {% if request.GET.status == "CANCELLED" %}selected{% endif %}>Cancelled</option>
+        <option value="">Tous les statuts</option>
+        <option value="CONFIRMED" {% if request.GET.status == "CONFIRMED" %}selected{% endif %}>Confirmée</option>
+        <option value="CANCELLED" {% if request.GET.status == "CANCELLED" %}selected{% endif %}>Annulée</option>
       </select>
     </div>
-    <div class="form-group">
-      <button type="submit" class="btn btn-primary">Filter</button>
+    <div class="form-group filter-actions">
+      <button type="submit" class="btn btn-primary">Filtrer</button>
+      {% if request.GET.date or request.GET.resource_type or request.GET.status %}
+        <a href="{% url 'bookings:all_bookings' %}" class="btn btn-outline">Réinitialiser</a>
+      {% endif %}
     </div>
   </form>
 </div>
 
-<div class="card table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Professor</th>
-        <th>Resource</th>
-        <th>Date &amp; Hours</th>
-        <th>Purpose</th>
-        <th>Status</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for b in bookings %}
-      <tr>
-        <td>{{ b.professor.display_name }}</td>
-        <td>
-          <span class="badge badge-neutral">{{ b.get_resource_type_display }}</span><br>
-          <strong>{{ b.target_resource }}</strong>
-        </td>
-        <td>{{ b.booking_date|date:"Y-m-d" }} ({{ b.start_time|time:"H:i" }}–{{ b.end_time|time:"H:i" }})</td>
-        <td>{{ b.purpose }}</td>
-        <td>
-          {% if b.status == "CONFIRMED" %}
-            <span class="badge badge-available">Confirmed</span>
-          {% else %}
-            <span class="badge badge-booked">Cancelled</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if b.is_cancellable %}
-            <form method="post" action="{% url 'bookings:booking_cancel' b.pk %}" class="inline-form">
-              {% csrf_token %}
-              <input type="hidden" name="next" value="manage">
-              <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
-            </form>
-          {% else %}
-            <span class="muted">—</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="muted">No reservations match the selected filters.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card table-card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Professeur</th>
+          <th>Ressource</th>
+          <th>Date et horaire</th>
+          <th>Objet</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>{{ b.professor.display_name }}</td>
+          <td>
+            <div class="cell-title">
+              <span class="badge badge-neutral">{{ b.get_resource_type_display }}</span>
+              {% if b.classroom %}
+                <span class="cell-sub"><strong class="time-tabular">{{ b.classroom.code }}</strong> &middot; {{ b.classroom.name }}</span>
+              {% elif b.gadget %}
+                <span class="cell-sub"><strong class="time-tabular">{{ b.gadget.inventory_code }}</strong> &middot; {{ b.gadget.name }}</span>
+              {% else %}
+                <span class="cell-sub">{{ b.target_resource }}</span>
+              {% endif %}
+            </div>
+          </td>
+          <td class="time-tabular">{{ b.booking_date|date:"d/m/Y" }}<br>{{ b.start_time|time:"H:i" }}&ndash;{{ b.end_time|time:"H:i" }}</td>
+          <td>{{ b.purpose }}</td>
+          <td>
+            {% if b.status == "CONFIRMED" %}
+              <span class="badge badge-available">Confirmée</span>
+            {% else %}
+              <span class="badge badge-booked">Annulée</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if b.is_cancellable %}
+              <form method="post" action="{% url 'bookings:booking_cancel' b.pk %}" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="manage">
+                <button type="submit" class="btn btn-sm btn-danger">Annuler</button>
+              </form>
+            {% else %}
+              <span class="muted text-small">Clôturée</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-cell">Aucune réservation ne correspond aux filtres sélectionnés.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+    <nav class="pagination-bar" aria-label="Pagination du planning général">
+      <span class="pagination-info">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
+      <div class="actions-group">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.date %}&amp;date={{ request.GET.date }}{% endif %}{% if request.GET.resource_type %}&amp;resource_type={{ request.GET.resource_type }}{% endif %}{% if request.GET.status %}&amp;status={{ request.GET.status }}{% endif %}" class="btn btn-sm btn-outline">Précédent</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if request.GET.date %}&amp;date={{ request.GET.date }}{% endif %}{% if request.GET.resource_type %}&amp;resource_type={{ request.GET.resource_type }}{% endif %}{% if request.GET.status %}&amp;status={{ request.GET.status }}{% endif %}" class="btn btn-sm btn-outline">Suivant</a>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
 </div>
 {% endblock %}

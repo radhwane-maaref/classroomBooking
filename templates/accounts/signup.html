@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Inscription professeur | Portail universitaire UniBook{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <section class="login-intro" aria-label="Informations d'inscription">
+    <h1>Créez votre compte professeur pour planifier vos enseignements.</h1>
+    <p>
+      L'inscription vous donne un accès immédiat au calendrier de disponibilité des salles, amphithéâtres, laboratoires et équipements partagés du campus.
+    </p>
+    <ul class="login-facts">
+      <li>
+        <span class="login-fact-dot" aria-hidden="true"></span>
+        <span>Rôle attribué automatiquement : Professeur (réservation et gestion de vos propres créneaux).</span>
+      </li>
+      <li>
+        <span class="login-fact-dot" aria-hidden="true"></span>
+        <span>Protection automatique contre les doubles réservations sur chaque salle et équipement.</span>
+      </li>
+      <li>
+        <span class="login-fact-dot" aria-hidden="true"></span>
+        <span>Les indications de validation s'affichent uniquement si une saisie doit être corrigée.</span>
+      </li>
+    </ul>
+  </section>
+
+  <div class="card login-card">
+    <div class="card-header">
+      <h2>Inscription professeur</h2>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" id="professor-signup-form" novalidate>
+      {% csrf_token %}
+
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          <div
+            class="field-hint"
+            id="hint-{{ field.id_for_label }}"
+            aria-live="polite"
+            hidden
+          ></div>
+          {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="btn btn-accent btn-block">Créer mon compte professeur</button>
+    </form>
+
+    <div class="auth-switch">
+      <span>Vous avez déjà un compte ?</span>
+      <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline">Se connecter</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

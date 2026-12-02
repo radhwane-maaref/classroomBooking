@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}{% if object %}Edit University Gadget{% else %}Add University Gadget{% endif %} — UniBook{% endblock %}
+{% block title %}{% if object %}Modifier l'équipement{% else %}Ajouter un équipement{% endif %} | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{% if object %}Edit Gadget: {{ object.inventory_code }}{% else %}Register University Gadget / Lab Material{% endif %}</h1>
-    <p class="subtitle">Clear inventory tags and verified equipment details prevent invalid items from being published.</p>
+    <h1>{% if object %}Modifier l'équipement : {{ object.inventory_code }}{% else %}Enregistrer un équipement ou matériel de laboratoire{% endif %}</h1>
+    <p class="subtitle">Attribuez un code d'inventaire normalisé, un lieu de retrait et un état. Les matériels de laboratoire et appareils scientifiques exigent des consignes de sécurité.</p>
   </div>
-  <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Back to Gadgets</a>
+  <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Retour aux équipements</a>
 </div>
 
-<div class="card">
+<div class="card form-narrow">
   <div class="alert alert-info">
-    <strong>Formatting Guidelines:</strong>
-    Inventory Code must follow <code>CATEGORY-MODEL-NUMBER</code> (e.g. <code>PROJ-EPSON-01</code>, <code>LAB-OSC-02</code>, <code>AV-CAM-04</code>).
-    Laboratory &amp; Scientific Measurement items require detailed safety and handling instructions (minimum 15 characters).
+    <strong>Règles de saisie :</strong>
+    Le code d'inventaire doit suivre le format <code>CATÉGORIE-MODÈLE-NUMÉRO</code> (ex. <code>PROJ-EPSON-01</code>, <code>LAB-OSC-02</code>, <code>AV-CAM-04</code>).
+    Les équipements de laboratoire et appareils de mesure requièrent des consignes de sécurité et de manipulation (au moins 15 caractères).
   </div>
 
   {% if form.non_field_errors %}
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
       {% for err in form.non_field_errors %}<div>{{ err }}</div>{% endfor %}
     </div>
   {% endif %}
@@ -34,8 +34,8 @@
     {% endfor %}
 
     <div class="actions-group">
-      <button type="submit" class="btn btn-primary">{% if object %}Update Gadget{% else %}Publish Gadget{% endif %}</button>
-      <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">{% if object %}Mettre à jour l'équipement{% else %}Publier l'équipement{% endif %}</button>
+      <a href="{% url 'resources:gadget_list' %}" class="btn btn-outline">Annuler</a>
     </div>
   </form>
 </div>

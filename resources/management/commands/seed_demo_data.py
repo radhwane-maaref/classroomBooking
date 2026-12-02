@@ -112,9 +112,18 @@ class Command(BaseCommand):
                 created_rooms += 1
 
         created_gadgets = 0
+        phy_lab = Classroom.objects.filter(code="PHY-LAB-02").first()
+        b1_room = Classroom.objects.filter(code="B1-104").first()
+        room_assignments = {
+            "LAB-OSC-01": phy_lab,
+            "PROJ-BENQ-02": b1_room,
+        }
         for item in sample_gadgets:
             if not Gadget.all_objects.filter(inventory_code=item["inventory_code"]).exists():
-                Gadget.objects.create(**item)
+                Gadget.objects.create(
+                    assigned_classroom=room_assignments.get(item["inventory_code"]),
+                    **item,
+                )
                 created_gadgets += 1
 
         self.stdout.write(

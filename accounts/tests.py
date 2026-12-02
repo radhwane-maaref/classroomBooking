@@ -83,5 +83,61 @@ class AccountsSecurityAndRBACTests(TestCase):
             login_url, {"username": "prof_curie", "password": self.test_secret}
         )
         self.assertEqual(locked_resp.status_code, 429)
-        self.assertContains(locked_resp, "Too many failed sign-in attempts", status_code=429)
+        self.assertContains(locked_resp, "Trop de tentatives de connexion échouées", status_code=429)
+
+    def test_professor_signup_page_renders_and_locks_professor_role(self):
+        signup_url = reverse("accounts:signup")
+        get_resp = self.client.get(signup_url)
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertContains(get_resp, "Inscription professeur")
+
+        post_resp = self.client.post(
+            signup_url,
+            {
+                "username": "prof_lagrange",
+                "first_name": "Joseph",
+                "last_name": "Lagrange",
+                "email": "lagrange@universite.edu",
+                "department": "Mathématiques appliquées",
+                "password1": self.test_secret,
+                "password2": self.test_secret,
+                # Tentative d'élévation de privilège ignorée par le formulaire
+                "role": User.Role.ADMIN,
+                "is_superuser": "on",
+            },
+        )
+        self.assertEqual(post_resp.status_code, 302)
+        self.assertEqual(post_resp.url, reverse("bookings:dashboard"))
+
+        created = User.objects.get(username="prof_lagrange")
+        self.assertEqual(created.role, User.Role.PROFESSOR)
+        self.assertFalse(created.is_staff)
+        self.assertFalse(created.is_superuser)
+        self.assertTrue(created.is_active)
+
+    def test_professor_signup_rejects_duplicate_email(self):
+        resp = self.client.post(
+            reverse("accounts:signup"),
+            {
+                "username": "prof_dup",
+                "first_name": "Pierre",
+                "last_name": "Curie",
+                "email": "curie@university.edu",
+                "department": "Physique",
+                "password1": self.test_secret,
+                "password2": self.test_secret,
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFormError(
+            resp.context["form"],
+            "email",
+            "Un compte utilise déjà cette adresse e-mail institutionnelle.",
+        )
+
+    def test_authenticated_user_redirected_from_signup(self):
+        self.client.force_login(self.professor)
+        resp = self.client.get(reverse("accounts:signup"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.url, reverse("bookings:dashboard"))
 

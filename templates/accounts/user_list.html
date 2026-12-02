@@ -1,70 +1,75 @@
 {% extends "base.html" %}
-{% block title %}Manage University Accounts — UniBook{% endblock %}
+{% block title %}Comptes universitaires | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>University Accounts</h1>
-    <p class="subtitle">Manage Professor and University Administration credentials.</p>
+    <h1>Comptes universitaires</h1>
+    <p class="subtitle">Gérer les accès des professeurs et de l'administration universitaire.</p>
   </div>
-  <a href="{% url 'accounts:user_add' %}" class="btn btn-primary">+ Create Account</a>
+  <a href="{% url 'accounts:user_add' %}" class="btn btn-primary">+ Créer un compte</a>
 </div>
 
-<div class="card">
-  <form method="get" class="form-row">
+<div class="card card-compact">
+  <form method="get" class="filter-bar">
     <div class="form-group">
-      <label for="q">Search</label>
-      <input type="text" id="q" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Name, username, email, dept...">
+      <label for="q">Recherche</label>
+      <input type="text" id="q" name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Nom, identifiant, e-mail, dép...">
     </div>
     <div class="form-group">
-      <label for="role">Role</label>
+      <label for="role">Rôle</label>
       <select id="role" name="role" class="form-select">
-        <option value="">All Roles</option>
-        <option value="PROFESSOR" {% if request.GET.role == "PROFESSOR" %}selected{% endif %}>Professor</option>
-        <option value="ADMIN" {% if request.GET.role == "ADMIN" %}selected{% endif %}>University Administration</option>
+        <option value="">Tous les rôles</option>
+        <option value="PROFESSOR" {% if request.GET.role == "PROFESSOR" %}selected{% endif %}>Professeur</option>
+        <option value="ADMIN" {% if request.GET.role == "ADMIN" %}selected{% endif %}>Administration universitaire</option>
       </select>
     </div>
-    <div class="form-group">
-      <button type="submit" class="btn btn-outline">Filter</button>
+    <div class="form-group filter-actions">
+      <button type="submit" class="btn btn-primary">Filtrer</button>
+      {% if request.GET.q or request.GET.role %}
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-outline">Réinitialiser</a>
+      {% endif %}
     </div>
   </form>
 </div>
 
-<div class="card table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th>Username</th>
-        <th>Full Name</th>
-        <th>Email</th>
-        <th>Department</th>
-        <th>Role</th>
-        <th>Status</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for u in users %}
-      <tr>
-        <td><strong>{{ u.username }}</strong></td>
-        <td>{{ u.display_name }}</td>
-        <td>{{ u.email }}</td>
-        <td>{{ u.department }}</td>
-        <td><span class="badge badge-neutral">{{ u.get_role_display }}</span></td>
-        <td>
-          {% if u.is_active %}
-            <span class="badge badge-available">Active</span>
-          {% else %}
-            <span class="badge badge-booked">Inactive</span>
-          {% endif %}
-        </td>
-        <td>
-          <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline">Edit</a>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="7" class="muted">No accounts match your filter.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="card table-card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Identifiant</th>
+          <th>Nom complet</th>
+          <th>E-mail</th>
+          <th>Département</th>
+          <th>Rôle</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><span class="code-tag">{{ u.username }}</span></td>
+          <td>{{ u.display_name }}</td>
+          <td class="text-small">{{ u.email }}</td>
+          <td>{{ u.department }}</td>
+          <td><span class="badge badge-neutral">{{ u.get_role_display }}</span></td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge badge-available">Actif</span>
+            {% else %}
+              <span class="badge badge-booked">Inactif</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline">Modifier</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-cell">Aucun compte ne correspond à votre recherche.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}
