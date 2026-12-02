@@ -13,7 +13,6 @@ class ClassroomForm(forms.ModelForm):
         fields = [
             "code",
             "name",
-            "building",
             "floor",
             "room_type",
             "capacity",
@@ -21,7 +20,7 @@ class ClassroomForm(forms.ModelForm):
             "has_smartboard",
             "has_air_conditioning",
             "has_lab_workstations",
-            "is_operational",
+            "status",
             "description",
         ]
         widgets = {
@@ -35,13 +34,7 @@ class ClassroomForm(forms.ModelForm):
             "name": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "ex. Salle de cours Ada Lovelace",
-                }
-            ),
-            "building": forms.TextInput(
-                attrs={
-                    "class": "form-control",
-                    "placeholder": "ex. Bâtiment Ingénierie B",
+                    "placeholder": "Optionnel — ex. Salle Ada Lovelace",
                 }
             ),
             "floor": forms.NumberInput(
@@ -55,7 +48,7 @@ class ClassroomForm(forms.ModelForm):
             "has_smartboard": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "has_air_conditioning": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "has_lab_workstations": forms.CheckboxInput(attrs={"class": "form-check-input"}),
-            "is_operational": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
             "description": forms.Textarea(
                 attrs={
                     "class": "form-control",
@@ -65,8 +58,16 @@ class ClassroomForm(forms.ModelForm):
             ),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name"].required = False
+        self.fields["name"].label = "Nom de la salle (optionnel)"
+
     def clean_code(self):
         return (self.cleaned_data.get("code") or "").strip().upper()
+
+    def clean_name(self):
+        return " ".join((self.cleaned_data.get("name") or "").strip().split())
 
 
 class GadgetForm(forms.ModelForm):
@@ -82,6 +83,7 @@ class GadgetForm(forms.ModelForm):
             "category",
             "brand_model",
             "storage_location",
+            "status",
             "condition_status",
             "assigned_classroom",
             "specifications",
@@ -114,6 +116,7 @@ class GadgetForm(forms.ModelForm):
                     "placeholder": "ex. Bureau matériel informatique - Bâtiment A, Salle 004",
                 }
             ),
+            "status": forms.Select(attrs={"class": "form-select"}),
             "condition_status": forms.Select(attrs={"class": "form-select"}),
             "assigned_classroom": forms.Select(attrs={"class": "form-select"}),
             "specifications": forms.Textarea(
@@ -134,7 +137,7 @@ class GadgetForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assigned_classroom"].queryset = Classroom.objects.all().order_by("building", "code")
+        self.fields["assigned_classroom"].queryset = Classroom.objects.all().order_by("code")
         self.fields["assigned_classroom"].empty_label = "— Matériel mobile (aucune salle fixe) —"
 
     def clean_inventory_code(self):

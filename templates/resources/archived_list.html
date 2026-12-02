@@ -13,14 +13,14 @@
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Code</th><th>Nom</th><th>Bâtiment</th><th>Archivée le</th><th>Archivée par</th><th>Action</th></tr>
+        <tr><th>Code</th><th>Nom</th><th>Étage</th><th>Archivée le</th><th>Archivée par</th><th>Action</th></tr>
       </thead>
       <tbody>
         {% for room in archived_classrooms %}
         <tr>
           <td><span class="code-tag">{{ room.code }}</span></td>
-          <td>{{ room.name }}</td>
-          <td>{{ room.building }}</td>
+          <td>{% if room.name %}{{ room.name }}{% else %}<span class="muted">Sans nom</span>{% endif %}</td>
+          <td>Étage {{ room.floor }}</td>
           <td class="time-tabular">{{ room.deleted_at|date:"d/m/Y H:i" }}</td>
           <td>{{ room.deleted_by.display_name|default:"Système" }}</td>
           <td>

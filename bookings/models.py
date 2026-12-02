@@ -84,7 +84,7 @@ class Booking(models.Model):
 
         if has_room:
             self.resource_type = self.ResourceType.CLASSROOM
-            if self.classroom.is_deleted or not self.classroom.is_operational:
+            if self.classroom.is_deleted or not self.classroom.is_bookable:
                 errors["classroom"] = "Cette salle est indisponible ou fermée pour maintenance."
         else:
             self.resource_type = self.ResourceType.GADGET

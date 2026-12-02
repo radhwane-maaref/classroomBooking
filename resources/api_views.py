@@ -91,6 +91,8 @@ def serialize_classroom(room: Classroom, include_materials: bool = False) -> dic
         "has_smartboard": room.has_smartboard,
         "has_air_conditioning": room.has_air_conditioning,
         "has_lab_workstations": room.has_lab_workstations,
+        "status": room.status,
+        "status_display": room.get_status_display(),
         "is_operational": room.is_operational,
         "is_bookable": room.is_bookable,
         "description": room.description,
@@ -108,6 +110,8 @@ def serialize_classroom(room: Classroom, include_materials: bool = False) -> dic
                 "name": m.name,
                 "category": m.category,
                 "category_display": m.get_category_display(),
+                "status": m.status,
+                "status_display": m.get_status_display(),
                 "condition_status": m.condition_status,
                 "condition_status_display": m.get_condition_status_display(),
             }
@@ -126,6 +130,8 @@ def serialize_material(gadget: Gadget) -> dict:
         "category_display": gadget.get_category_display(),
         "brand_model": gadget.brand_model,
         "storage_location": gadget.storage_location,
+        "status": gadget.status,
+        "status_display": gadget.get_status_display(),
         "condition_status": gadget.condition_status,
         "condition_status_display": gadget.get_condition_status_display(),
         "is_bookable": gadget.is_bookable,
@@ -188,6 +194,8 @@ class BaseAdminCrudMixin(AdminApiMixin):
                     data[key] = val
         else:
             data = {key: val for key, val in payload.items() if key in allowed_fields}
+            if instance is None and "status" in allowed_fields and "status" not in data:
+                data["status"] = self.model._meta.get_field("status").default
         return data
 
     def _validate_and_save(self, payload: dict, instance=None, partial: bool = False):
@@ -248,6 +256,7 @@ class ClassroomApiListCreateView(BaseAdminCrudMixin, View):
         q = request.GET.get("q", "").strip()
         room_type = request.GET.get("room_type", "").strip()
         building = request.GET.get("building", "").strip()
+        status_filter = request.GET.get("status", "").strip()
         operational = request.GET.get("is_operational", "").strip().lower()
         min_capacity = request.GET.get("min_capacity", "").strip()
 
@@ -264,6 +273,10 @@ class ClassroomApiListCreateView(BaseAdminCrudMixin, View):
             qs = qs.filter(room_type=room_type)
         if building:
             qs = qs.filter(building__icontains=building)
+        if status_filter:
+            if status_filter not in dict(Classroom.Status.choices):
+                return _json_error("Statut de salle invalide.", "invalid_filter", 400)
+            qs = qs.filter(status=status_filter)
         if operational in {"true", "1"}:
             qs = qs.filter(is_operational=True)
         elif operational in {"false", "0"}:
@@ -369,12 +382,13 @@ class ClassroomApiDetailView(BaseAdminCrudMixin, View):
         attached_count = room.assigned_materials.count()
 
         if not confirmed:
+            room_label = f"{room.code} — {room.name}" if room.name else room.code
             return JsonResponse(
                 {
                     "confirmation_required": True,
                     "code": "delete_confirmation_required",
                     "message": (
-                        f"Confirmez l'archivage de la salle « {room.code} — {room.name} »."
+                        f"Confirmez l'archivage de la salle « {room_label} »."
                     ),
                     "classroom": serialize_classroom(room, include_materials=True),
                     "upcoming_bookings_count": upcoming_count,
@@ -443,6 +457,7 @@ class MaterialApiListCreateView(BaseAdminCrudMixin, View):
 
         q = request.GET.get("q", "").strip()
         category = request.GET.get("category", "").strip()
+        status_filter = request.GET.get("status", "").strip()
         condition = request.GET.get("condition_status", "").strip()
         classroom_param = request.GET.get("classroom", "").strip()
 
@@ -459,6 +474,10 @@ class MaterialApiListCreateView(BaseAdminCrudMixin, View):
             if category not in dict(Gadget.Category.choices):
                 return _json_error("Catégorie de matériel invalide.", "invalid_filter", 400)
             qs = qs.filter(category=category)
+        if status_filter:
+            if status_filter not in dict(Gadget.Status.choices):
+                return _json_error("Statut de matériel invalide.", "invalid_filter", 400)
+            qs = qs.filter(status=status_filter)
         if condition:
             if condition not in dict(Gadget.ConditionStatus.choices):
                 return _json_error("Statut d'état invalide.", "invalid_filter", 400)

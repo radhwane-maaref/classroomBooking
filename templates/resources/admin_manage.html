@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Console CRUD Administration | UniBook{% endblock %}
+{% block title %}Gestion des ressources | UniBook{% endblock %}
 
 {% block content %}
 <div
@@ -12,9 +12,9 @@
 
   <div class="page-header">
     <div>
-      <h1>Administration des salles et du matériel</h1>
+      <h1>Gestion des ressources</h1>
       <p class="subtitle">
-        Console réservée à l'administration universitaire : création, modification, rattachement salle&ndash;matériel, recherche et archivage sécurisé.
+        Console réservée à l'administration universitaire : création, modification, statut, rattachement salle&ndash;matériel, recherche et archivage sécurisé.
       </p>
     </div>
     <div class="actions-group">
@@ -59,7 +59,7 @@
       <form id="classroom-filter-form" class="filter-bar">
         <div class="form-group">
           <label for="filter-room-q">Recherche</label>
-          <input type="search" id="filter-room-q" class="form-control" placeholder="Code, nom, bâtiment...">
+          <input type="search" id="filter-room-q" class="form-control" placeholder="Code, nom, description...">
         </div>
         <div class="form-group">
           <label for="filter-room-type">Type de salle</label>
@@ -71,11 +71,12 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="filter-room-operational">État</label>
-          <select id="filter-room-operational" class="form-select">
-            <option value="">Tous</option>
-            <option value="true">Opérationnelle</option>
-            <option value="false">En maintenance</option>
+          <label for="filter-room-status">Statut</label>
+          <select id="filter-room-status" class="form-select">
+            <option value="">Tous les statuts</option>
+            {% for val, label in classroom_status_choices %}
+              <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
           </select>
         </div>
         <div class="form-group">
@@ -101,7 +102,7 @@
           <thead>
             <tr>
               <th>Code &amp; Nom</th>
-              <th>Bâtiment / Étage</th>
+              <th>Étage</th>
               <th>Type &amp; Capacité</th>
               <th>Matériels rattachés</th>
               <th>Statut</th>
@@ -135,7 +136,16 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="filter-mat-condition">État</label>
+          <label for="filter-mat-status">Statut</label>
+          <select id="filter-mat-status" class="form-select">
+            <option value="">Tous les statuts</option>
+            {% for val, label in material_status_choices %}
+              <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filter-mat-condition">État physique</label>
           <select id="filter-mat-condition" class="form-select">
             <option value="">Tous les états</option>
             {% for val, label in condition_choices %}
@@ -149,7 +159,7 @@
             <option value="">Toutes les affectations</option>
             <option value="unassigned">Matériel mobile (non rattaché)</option>
             {% for room in active_classrooms %}
-              <option value="{{ room.pk }}">{{ room.code }} — {{ room.name }}</option>
+              <option value="{{ room.pk }}">{{ room.code }}{% if room.name %} — {{ room.name }}{% endif %}</option>
             {% endfor %}
           </select>
         </div>
@@ -175,7 +185,7 @@
               <th>Catégorie</th>
               <th>Marque / Modèle</th>
               <th>Salle rattachée &amp; Retrait</th>
-              <th>État</th>
+              <th>Statut</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -205,22 +215,26 @@
             <div class="field-error" data-error-for="code"></div>
           </div>
           <div class="form-group">
-            <label for="room-name">Nom de la salle *</label>
-            <input type="text" id="room-name" name="name" class="form-control" required placeholder="ex. Salle Ada Lovelace">
+            <label for="room-name">Nom de la salle (optionnel)</label>
+            <input type="text" id="room-name" name="name" class="form-control" placeholder="Optionnel — ex. Salle Ada Lovelace">
             <div class="field-error" data-error-for="name"></div>
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="room-building">Bâtiment *</label>
-            <input type="text" id="room-building" name="building" class="form-control" required placeholder="ex. Bâtiment Ingénierie B">
-            <div class="field-error" data-error-for="building"></div>
-          </div>
-          <div class="form-group">
             <label for="room-floor">Étage *</label>
             <input type="number" id="room-floor" name="floor" class="form-control" min="-2" max="20" value="0" required>
             <div class="field-error" data-error-for="floor"></div>
+          </div>
+          <div class="form-group">
+            <label for="room-status">Statut *</label>
+            <select id="room-status" name="status" class="form-select" required>
+              {% for val, label in classroom_status_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error" data-error-for="status"></div>
           </div>
         </div>
 
@@ -257,10 +271,6 @@
           <div class="form-check">
             <input type="checkbox" id="room-has-lab" name="has_lab_workstations" class="form-check-input">
             <label for="room-has-lab">Postes / paillasses labo</label>
-          </div>
-          <div class="form-check">
-            <input type="checkbox" id="room-is-operational" name="is_operational" class="form-check-input" checked>
-            <label for="room-is-operational">Salle opérationnelle</label>
           </div>
         </div>
         <div class="field-error" data-error-for="has_lab_workstations"></div>
@@ -312,7 +322,24 @@
             <div class="field-error" data-error-for="category"></div>
           </div>
           <div class="form-group">
-            <label for="mat-condition">État / Disponibilité *</label>
+            <label for="mat-brand-model">Marque / Modèle *</label>
+            <input type="text" id="mat-brand-model" name="brand_model" class="form-control" required placeholder="ex. Epson EB-FH52">
+            <div class="field-error" data-error-for="brand_model"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mat-status">Statut *</label>
+            <select id="mat-status" name="status" class="form-select" required>
+              {% for val, label in material_status_choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="field-error" data-error-for="status"></div>
+          </div>
+          <div class="form-group">
+            <label for="mat-condition">État physique *</label>
             <select id="mat-condition" name="condition_status" class="form-select" required>
               {% for val, label in condition_choices %}
                 <option value="{{ val }}">{{ label }}</option>
@@ -324,26 +351,20 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="mat-brand-model">Marque / Modèle *</label>
-            <input type="text" id="mat-brand-model" name="brand_model" class="form-control" required placeholder="ex. Epson EB-FH52">
-            <div class="field-error" data-error-for="brand_model"></div>
-          </div>
-          <div class="form-group">
             <label for="mat-assigned-classroom">Salle rattachée (optionnel)</label>
             <select id="mat-assigned-classroom" name="assigned_classroom" class="form-select">
               <option value="">— Matériel mobile (aucune salle fixe) —</option>
               {% for room in active_classrooms %}
-                <option value="{{ room.pk }}">{{ room.code }} — {{ room.name }}</option>
+                <option value="{{ room.pk }}">{{ room.code }}{% if room.name %} — {{ room.name }}{% endif %}</option>
               {% endfor %}
             </select>
             <div class="field-error" data-error-for="assigned_classroom"></div>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="mat-storage-location">Lieu de retrait et de retour *</label>
-          <input type="text" id="mat-storage-location" name="storage_location" class="form-control" required placeholder="ex. Bureau matériel informatique - Bâtiment A, Salle 004">
-          <div class="field-error" data-error-for="storage_location"></div>
+          <div class="form-group">
+            <label for="mat-storage-location">Lieu de retrait et de retour *</label>
+            <input type="text" id="mat-storage-location" name="storage_location" class="form-control" required placeholder="ex. Bureau matériel informatique - Salle 004">
+            <div class="field-error" data-error-for="storage_location"></div>
+          </div>
         </div>
 
         <div class="form-group">

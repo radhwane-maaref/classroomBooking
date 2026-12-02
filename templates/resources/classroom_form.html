@@ -4,7 +4,7 @@
 <div class="page-header">
   <div>
     <h1>{% if object %}Modifier la salle : {{ object.code }}{% else %}Enregistrer une salle universitaire{% endif %}</h1>
-    <p class="subtitle">Saisissez le code officiel, le bâtiment et la capacité d'accueil. Les formats et capacités sont validés selon le type de salle avant publication.</p>
+    <p class="subtitle">Saisissez le code officiel, l'étage, la capacité d'accueil et le statut de la salle. Les formats et capacités sont validés selon le type de salle avant publication.</p>
   </div>
   <a href="{% url 'resources:classroom_list' %}" class="btn btn-outline">Retour aux salles</a>
 </div>
@@ -13,7 +13,7 @@
   <div class="alert alert-info">
     <strong>Règles de saisie :</strong>
     Le code salle doit utiliser des lettres majuscules et des chiffres (ex. <code>B1-102</code>, <code>AMPHI-A</code>, <code>CS-LAB-01</code>).
-    La capacité doit correspondre au type sélectionné (ex. Amphithéâtre : 60&ndash;600 ; Salle informatique : 10&ndash;80 avec postes dédiés cochés).
+    Le nom de la salle est facultatif. Définissez le <strong>Statut</strong> approprié (<em>Opérationnelle</em>, <em>En maintenance</em> ou <em>Hors service</em>) et assurez-vous que la capacité correspond au type sélectionné (ex. Amphithéâtre : 60&ndash;600 ; Salle informatique : 10&ndash;80 avec postes dédiés cochés).
   </div>
 
   {% if form.non_field_errors %}

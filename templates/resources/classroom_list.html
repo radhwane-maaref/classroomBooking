@@ -42,11 +42,12 @@
       <input type="number" id="min_capacity" name="min_capacity" value="{{ selected_min_capacity }}" min="1" class="form-control" placeholder="ex. 30">
     </div>
     <div class="form-group">
-      <label for="operational">État</label>
-      <select id="operational" name="operational" class="form-select">
-        <option value="">Tous les états</option>
-        <option value="1" {% if selected_operational == "1" %}selected{% endif %}>Opérationnelles</option>
-        <option value="0" {% if selected_operational == "0" %}selected{% endif %}>En maintenance</option>
+      <label for="status">Statut</label>
+      <select id="status" name="status" class="form-select">
+        <option value="">Tous les statuts</option>
+        {% for val, label in classroom_status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
       </select>
     </div>
     <div class="form-group">
@@ -72,7 +73,7 @@
       <thead>
         <tr>
           <th>Code et nom</th>
-          <th>Bâtiment / Étage</th>
+          <th>Étage</th>
           <th>Type et capacité</th>
           <th>Équipements</th>
           <th>Statut (<span class="time-tabular">{{ selected_start }}&ndash;{{ selected_end }}</span>)</th>
@@ -86,10 +87,14 @@
           <td>
             <div class="cell-title">
               <a href="{% url 'resources:classroom_detail' room.pk %}?date={{ selected_date|date:'Y-m-d' }}" class="code-tag">{{ room.code }}</a>
-              <span class="cell-sub">{{ room.name }}</span>
+              {% if room.name %}
+                <span class="cell-sub">{{ room.name }}</span>
+              {% else %}
+                <span class="cell-sub">Sans nom</span>
+              {% endif %}
             </div>
           </td>
-          <td>{{ room.building }} <span class="muted">(Étage {{ room.floor }})</span></td>
+          <td>Étage {{ room.floor }}</td>
           <td>{{ room.get_room_type_display }} &middot; <span class="num-tabular">{{ room.capacity }} places</span></td>
           <td>
             {% if room.has_projector or room.has_smartboard or room.has_lab_workstations or room.has_air_conditioning or item.materials_count %}
@@ -107,20 +112,22 @@
             {% endif %}
           </td>
           <td>
-            {% if not room.is_operational %}
-              <span class="badge badge-maintenance">Fermée pour maintenance</span>
+            {% if room.status == "OUT_OF_SERVICE" %}
+              <span class="badge badge-out-of-service">{{ room.get_status_display }}</span>
+            {% elif not room.is_bookable %}
+              <span class="badge badge-maintenance">{{ room.get_status_display }}</span>
             {% elif conflict %}
               <span class="badge badge-booked">
                 Réservée ({{ conflict.start_time|time:"H:i" }}&ndash;{{ conflict.end_time|time:"H:i" }}) &middot; {{ conflict.professor.display_name }}
               </span>
             {% else %}
-              <span class="badge badge-available">Disponible</span>
+              <span class="badge badge-available">{{ room.get_status_display }}</span>
             {% endif %}
           </td>
           <td>
             <div class="actions-group">
               <a href="{% url 'resources:classroom_detail' room.pk %}?date={{ selected_date|date:'Y-m-d' }}" class="btn btn-sm btn-outline">Planning</a>
-              {% if room.is_operational and not conflict %}
+              {% if room.is_bookable and not conflict %}
                 <a href="{% url 'bookings:booking_create' %}?type=CLASSROOM&amp;classroom={{ room.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ selected_start }}&amp;end_hour={{ selected_end }}" class="btn btn-sm btn-accent">Réserver</a>
               {% endif %}
               {% if user.is_university_admin %}
@@ -142,10 +149,10 @@
       <span class="pagination-info">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
       <div class="actions-group">
         {% if page_obj.has_previous %}
-          <a href="?page={{ page_obj.previous_page_number }}&amp;q={{ request.GET.q|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;min_capacity={{ selected_min_capacity|urlencode }}&amp;operational={{ selected_operational|urlencode }}" class="btn btn-sm btn-outline">Précédent</a>
+          <a href="?page={{ page_obj.previous_page_number }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ selected_start|urlencode }}&amp;end_hour={{ selected_end|urlencode }}&amp;q={{ request.GET.q|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;min_capacity={{ selected_min_capacity|urlencode }}&amp;status={{ selected_status|urlencode }}" class="btn btn-sm btn-outline">Précédent</a>
         {% endif %}
         {% if page_obj.has_next %}
-          <a href="?page={{ page_obj.next_page_number }}&amp;q={{ request.GET.q|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;min_capacity={{ selected_min_capacity|urlencode }}&amp;operational={{ selected_operational|urlencode }}" class="btn btn-sm btn-outline">Suivant</a>
+          <a href="?page={{ page_obj.next_page_number }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ selected_start|urlencode }}&amp;end_hour={{ selected_end|urlencode }}&amp;q={{ request.GET.q|urlencode }}&amp;room_type={{ selected_room_type|urlencode }}&amp;min_capacity={{ selected_min_capacity|urlencode }}&amp;status={{ selected_status|urlencode }}" class="btn btn-sm btn-outline">Suivant</a>
         {% endif %}
       </div>
     </div>

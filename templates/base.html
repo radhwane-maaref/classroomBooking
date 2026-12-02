@@ -76,26 +76,28 @@
                 {% if url_name == 'my_bookings' %}aria-current="page"{% endif %}
               >Mes réservations</a>
               {% if user.is_university_admin %}
-                <a
-                  href="{% url 'resources:admin_manage' %}"
-                  class="nav-link{% if url_name == 'admin_manage' %} is-active{% endif %}"
-                  {% if url_name == 'admin_manage' %}aria-current="page"{% endif %}
-                >Gestion CRUD</a>
-                <a
-                  href="{% url 'bookings:all_bookings' %}"
-                  class="nav-link{% if url_name == 'all_bookings' %} is-active{% endif %}"
-                  {% if url_name == 'all_bookings' %}aria-current="page"{% endif %}
-                >Planning général</a>
-                <a
-                  href="{% url 'resources:archived_list' %}"
-                  class="nav-link{% if url_name == 'archived_list' %} is-active{% endif %}"
-                  {% if url_name == 'archived_list' %}aria-current="page"{% endif %}
-                >Archives</a>
-                <a
-                  href="{% url 'accounts:user_list' %}"
-                  class="nav-link{% if url_name == 'user_list' or url_name == 'user_add' or url_name == 'user_edit' %} is-active{% endif %}"
-                  {% if url_name == 'user_list' %}aria-current="page"{% endif %}
-                >Utilisateurs</a>
+                <div class="nav-admin-group" role="group" aria-label="Administration">
+                  <a
+                    href="{% url 'resources:admin_manage' %}"
+                    class="nav-link nav-link-admin{% if url_name == 'admin_manage' %} is-active{% endif %}"
+                    {% if url_name == 'admin_manage' %}aria-current="page"{% endif %}
+                  >Gestion des ressources</a>
+                  <a
+                    href="{% url 'bookings:all_bookings' %}"
+                    class="nav-link nav-link-admin{% if url_name == 'all_bookings' %} is-active{% endif %}"
+                    {% if url_name == 'all_bookings' %}aria-current="page"{% endif %}
+                  >Planning général</a>
+                  <a
+                    href="{% url 'resources:archived_list' %}"
+                    class="nav-link nav-link-admin{% if url_name == 'archived_list' %} is-active{% endif %}"
+                    {% if url_name == 'archived_list' %}aria-current="page"{% endif %}
+                  >Archives</a>
+                  <a
+                    href="{% url 'accounts:user_list' %}"
+                    class="nav-link nav-link-admin{% if url_name == 'user_list' or url_name == 'user_add' or url_name == 'user_edit' %} is-active{% endif %}"
+                    {% if url_name == 'user_list' %}aria-current="page"{% endif %}
+                  >Utilisateurs</a>
+                </div>
               {% endif %}
             </nav>
 

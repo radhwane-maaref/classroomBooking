@@ -91,14 +91,16 @@ class BookingCreateForm(forms.Form):
     )
     classroom = forms.ModelChoiceField(
         label="Salle",
-        queryset=Classroom.objects.filter(is_operational=True),
+        queryset=Classroom.objects.filter(status=Classroom.Status.OPERATIONAL, is_operational=True),
         required=False,
         empty_label="-- Sélectionnez une salle active --",
         widget=forms.Select(attrs={"class": "form-select", "id": "id_classroom"}),
     )
     gadget = forms.ModelChoiceField(
         label="Équipement / Matériel de laboratoire",
-        queryset=Gadget.objects.exclude(condition_status=Gadget.ConditionStatus.MAINTENANCE),
+        queryset=Gadget.objects.filter(status=Gadget.Status.AVAILABLE).exclude(
+            condition_status=Gadget.ConditionStatus.MAINTENANCE
+        ),
         required=False,
         empty_label="-- Sélectionnez un équipement disponible --",
         widget=forms.Select(attrs={"class": "form-select", "id": "id_gadget"}),

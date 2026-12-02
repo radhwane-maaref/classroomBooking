@@ -224,6 +224,99 @@ document.addEventListener("DOMContentLoaded", function () {
     container.appendChild(group);
   }
 
+  function getSelectOptions(selectId, fallbackOptions) {
+    const sel = document.getElementById(selectId);
+    if (!sel || !sel.options || !sel.options.length) {
+      return fallbackOptions;
+    }
+    return Array.from(sel.options)
+      .filter(function (opt) {
+        return Boolean(opt.value);
+      })
+      .map(function (opt) {
+        return { value: opt.value, label: opt.textContent };
+      });
+  }
+
+  const CLASSROOM_STATUS_OPTIONS = getSelectOptions("room-status", [
+    { value: "OPERATIONAL", label: "Opérationnelle" },
+    { value: "MAINTENANCE", label: "En maintenance" },
+    { value: "OUT_OF_SERVICE", label: "Hors service" },
+  ]);
+
+  const MATERIAL_STATUS_OPTIONS = getSelectOptions("mat-status", [
+    { value: "AVAILABLE", label: "Disponible" },
+    { value: "MAINTENANCE", label: "En maintenance" },
+    { value: "OUT_OF_SERVICE", label: "Hors service" },
+  ]);
+
+  function applyStatusSelectStyle(selectEl, statusVal) {
+    selectEl.classList.remove(
+      "is-status-operational",
+      "is-status-maintenance",
+      "is-status-out-of-service"
+    );
+    if (statusVal === "OPERATIONAL" || statusVal === "AVAILABLE") {
+      selectEl.classList.add("is-status-operational");
+    } else if (statusVal === "OUT_OF_SERVICE") {
+      selectEl.classList.add("is-status-out-of-service");
+    } else {
+      selectEl.classList.add("is-status-maintenance");
+    }
+  }
+
+  function createInlineStatusSelect(options, currentStatus, ariaLabel, onStatusCommit) {
+    const select = document.createElement("select");
+    select.className = "form-select status-inline-select";
+    select.setAttribute("aria-label", ariaLabel);
+
+    options.forEach(function (optData) {
+      const opt = document.createElement("option");
+      opt.value = optData.value;
+      opt.textContent = optData.label;
+      select.appendChild(opt);
+    });
+
+    const initial = options.some(function (o) { return o.value === currentStatus; })
+      ? currentStatus
+      : options[0].value;
+    select.value = initial;
+    applyStatusSelectStyle(select, initial);
+
+    let committedStatus = initial;
+    select.addEventListener("change", async function () {
+      const nextStatus = select.value;
+      if (nextStatus === committedStatus) {
+        return;
+      }
+      clearFeedback();
+      select.disabled = true;
+      try {
+        const persisted = await onStatusCommit(nextStatus);
+        committedStatus = persisted || nextStatus;
+        select.value = committedStatus;
+        applyStatusSelectStyle(select, committedStatus);
+      } catch (err) {
+        select.value = committedStatus;
+        applyStatusSelectStyle(select, committedStatus);
+        const fieldErr =
+          err &&
+          err.data &&
+          err.data.field_errors &&
+          err.data.field_errors.status &&
+          err.data.field_errors.status.join(" ");
+        showFeedback(
+          fieldErr || (err && err.data && err.data.error) || "Impossible de mettre à jour le statut.",
+          "danger"
+        );
+      } finally {
+        select.disabled = false;
+      }
+    });
+
+    return select;
+  }
+
   async function refreshClassroomSelectOptions() {
     try {
       const data = await apiRequest(classroomsApiUrl + "?page_size=100");
@@ -242,7 +335,7 @@ document.addEventListener("DOMContentLoaded", function () {
         rooms.forEach(function (room) {
           const opt = document.createElement("option");
           opt.value = String(room.id);
-          opt.textContent = room.code + " — " + room.name;
+          opt.textContent = room.name ? room.code + " — " + room.name : room.code;
           sel.appendChild(opt);
         });
         sel.value = currentVal;
@@ -257,13 +350,13 @@ document.addEventListener("DOMContentLoaded", function () {
     params.set("page", String(state.classroomPage));
     const q = document.getElementById("filter-room-q").value.trim();
     const roomType = document.getElementById("filter-room-type").value;
-    const operational = document.getElementById("filter-room-operational").value;
+    const status = document.getElementById("filter-room-status").value;
     const minCap = document.getElementById("filter-room-capacity").value.trim();
     const includeArchived = document.getElementById("filter-room-archived").checked;
 
     if (q) params.set("q", q);
     if (roomType) params.set("room_type", roomType);
-    if (operational) params.set("is_operational", operational);
+    if (status) params.set("status", status);
     if (minCap) params.set("min_capacity", minCap);
     if (includeArchived) params.set("include_archived", "true");
 
@@ -294,29 +387,25 @@ document.addEventListener("DOMContentLoaded", function () {
       const tr = document.createElement("tr");
       if (room.is_deleted) tr.classList.add("row-archived");
 
-      const statusBadge = room.is_deleted
-        ? '<span class="badge badge-neutral">Archivée</span>'
-        : room.is_operational
-          ? '<span class="badge badge-available">Opérationnelle</span>'
-          : '<span class="badge badge-maintenance">En maintenance</span>';
-
       const matBadgeText = room.assigned_materials_count
         ? room.assigned_materials_count + " matériel(s)"
         : "Aucun matériel fixe";
+
+      const roomNameHtml = room.name
+        ? '<span class="cell-sub">' + escapeHtml(room.name) + "</span>"
+        : '<span class="cell-sub">Sans nom</span>';
 
       tr.innerHTML =
         '<td><div class="cell-title"><a href="/resources/classrooms/' +
         room.id +
         '/" class="code-tag">' +
         escapeHtml(room.code) +
-        '</a><span class="cell-sub">' +
-        escapeHtml(room.name) +
-        "</span></div></td>" +
-        "<td>" +
-        escapeHtml(room.building) +
-        ' <span class="muted">(Étage ' +
+        "</a>" +
+        roomNameHtml +
+        "</div></td>" +
+        "<td>Étage " +
         escapeHtml(room.floor) +
-        ")</span></td>" +
+        "</td>" +
         "<td>" +
         escapeHtml(room.room_type_display) +
         ' &middot; <span class="num-tabular">' +
@@ -329,10 +418,34 @@ document.addEventListener("DOMContentLoaded", function () {
         '">' +
         escapeHtml(matBadgeText) +
         "</button></td>" +
-        "<td>" +
-        statusBadge +
-        "</td>" +
+        '<td class="js-status-cell"></td>' +
         '<td><div class="actions-group js-row-actions"></div></td>';
+
+      const statusCell = tr.querySelector(".js-status-cell");
+      if (room.is_deleted) {
+        statusCell.innerHTML = '<span class="badge badge-neutral">Archivée</span>';
+      } else {
+        const currentRoomStatus = room.status || (room.is_operational === false ? "MAINTENANCE" : "OPERATIONAL");
+        const statusSelect = createInlineStatusSelect(
+          CLASSROOM_STATUS_OPTIONS,
+          currentRoomStatus,
+          "Statut de la salle " + room.code,
+          async function (nextStatus) {
+            const res = await apiRequest(classroomsApiUrl + room.id + "/", {
+              method: "PATCH",
+              body: JSON.stringify({ status: nextStatus }),
+            });
+            const updated = res.classroom || {};
+            room.status = updated.status || nextStatus;
+            room.status_display = updated.status_display || room.status_display;
+            room.is_operational = updated.is_operational;
+            room.is_bookable = updated.is_bookable;
+            showFeedback(res.message || "Statut de la salle mis à jour.", "success");
+            return room.status;
+          }
+        );
+        statusCell.appendChild(statusSelect);
+      }
 
       const viewMatsBtn = tr.querySelector(".js-view-room-materials");
       viewMatsBtn.addEventListener("click", function () {
@@ -381,12 +494,14 @@ document.addEventListener("DOMContentLoaded", function () {
     params.set("page", String(state.materialPage));
     const q = document.getElementById("filter-mat-q").value.trim();
     const category = document.getElementById("filter-mat-category").value;
+    const status = document.getElementById("filter-mat-status").value;
     const condition = document.getElementById("filter-mat-condition").value;
     const classroom = document.getElementById("filter-mat-classroom").value;
     const includeArchived = document.getElementById("filter-mat-archived").checked;
 
     if (q) params.set("q", q);
     if (category) params.set("category", category);
+    if (status) params.set("status", status);
     if (condition) params.set("condition_status", condition);
     if (classroom) params.set("classroom", classroom);
     if (includeArchived) params.set("include_archived", "true");
@@ -418,18 +533,15 @@ document.addEventListener("DOMContentLoaded", function () {
       const tr = document.createElement("tr");
       if (mat.is_deleted) tr.classList.add("row-archived");
 
-      const statusBadge = mat.is_deleted
-        ? '<span class="badge badge-neutral">Archivé</span>'
-        : mat.is_bookable
-          ? '<span class="badge badge-available">' + escapeHtml(mat.condition_status_display) + "</span>"
-          : '<span class="badge badge-maintenance">' + escapeHtml(mat.condition_status_display) + "</span>";
-
       const roomHtml = mat.assigned_classroom
         ? '<a href="/resources/classrooms/' +
           mat.assigned_classroom.id +
           '/" class="code-tag">' +
           escapeHtml(mat.assigned_classroom.code) +
-          "</a>"
+          "</a>" +
+          (mat.assigned_classroom.name
+            ? ' <span class="muted">' + escapeHtml(mat.assigned_classroom.name) + "</span>"
+            : "")
         : '<span class="badge badge-neutral">Matériel mobile</span>';
 
       tr.innerHTML =
@@ -451,10 +563,47 @@ document.addEventListener("DOMContentLoaded", function () {
         '<div class="muted mt-xs">' +
         escapeHtml(mat.storage_location) +
         "</div></td>" +
-        "<td>" +
-        statusBadge +
-        "</td>" +
+        '<td class="js-status-cell"></td>' +
         '<td><div class="actions-group js-row-actions"></div></td>';
+
+      const statusCell = tr.querySelector(".js-status-cell");
+      const conditionNote = document.createElement("div");
+      conditionNote.className = "muted text-small mt-xs js-mat-condition-note";
+      conditionNote.textContent = "État : " + (mat.condition_status_display || "");
+
+      if (mat.is_deleted) {
+        const archivedSpan = document.createElement("span");
+        archivedSpan.className = "badge badge-neutral";
+        archivedSpan.textContent = "Archivé";
+        statusCell.appendChild(archivedSpan);
+        statusCell.appendChild(conditionNote);
+      } else {
+        const currentMatStatus =
+          mat.status || (mat.condition_status === "MAINTENANCE" ? "MAINTENANCE" : "AVAILABLE");
+        const statusSelect = createInlineStatusSelect(
+          MATERIAL_STATUS_OPTIONS,
+          currentMatStatus,
+          "Statut du matériel " + mat.inventory_code,
+          async function (nextStatus) {
+            const res = await apiRequest(materialsApiUrl + mat.id + "/", {
+              method: "PATCH",
+              body: JSON.stringify({ status: nextStatus }),
+            });
+            const updated = res.material || {};
+            mat.status = updated.status || nextStatus;
+            mat.status_display = updated.status_display || mat.status_display;
+            mat.condition_status = updated.condition_status || mat.condition_status;
+            mat.condition_status_display =
+              updated.condition_status_display || mat.condition_status_display;
+            mat.is_bookable = updated.is_bookable;
+            conditionNote.textContent = "État : " + (mat.condition_status_display || "");
+            showFeedback(res.message || "Statut du matériel mis à jour.", "success");
+            return mat.status;
+          }
+        );
+        statusCell.appendChild(statusSelect);
+        statusCell.appendChild(conditionNote);
+      }
 
       const actionsEl = tr.querySelector(".js-row-actions");
       if (mat.is_deleted) {
@@ -495,8 +644,8 @@ document.addEventListener("DOMContentLoaded", function () {
     classroomForm.reset();
     document.getElementById("room-floor").value = "0";
     document.getElementById("room-capacity").value = "40";
+    document.getElementById("room-status").value = "OPERATIONAL";
     document.getElementById("room-has-ac").checked = true;
-    document.getElementById("room-is-operational").checked = true;
     classroomModalTitle.textContent = "Enregistrer une nouvelle salle";
     clearFormErrors(classroomForm, classroomFormError);
     openModal(classroomModal);
@@ -508,15 +657,15 @@ document.addEventListener("DOMContentLoaded", function () {
     clearFormErrors(classroomForm, classroomFormError);
     document.getElementById("room-code").value = room.code || "";
     document.getElementById("room-name").value = room.name || "";
-    document.getElementById("room-building").value = room.building || "";
     document.getElementById("room-floor").value = room.floor != null ? String(room.floor) : "0";
+    document.getElementById("room-status").value =
+      room.status || (room.is_operational === false ? "MAINTENANCE" : "OPERATIONAL");
     document.getElementById("room-type").value = room.room_type || "LECTURE_ROOM";
     document.getElementById("room-capacity").value = room.capacity != null ? String(room.capacity) : "40";
     document.getElementById("room-has-projector").checked = Boolean(room.has_projector);
     document.getElementById("room-has-smartboard").checked = Boolean(room.has_smartboard);
     document.getElementById("room-has-ac").checked = Boolean(room.has_air_conditioning);
     document.getElementById("room-has-lab").checked = Boolean(room.has_lab_workstations);
-    document.getElementById("room-is-operational").checked = Boolean(room.is_operational);
     document.getElementById("room-description").value = room.description || "";
     openModal(classroomModal);
   }
@@ -524,6 +673,8 @@ document.addEventListener("DOMContentLoaded", function () {
   function openMaterialCreate() {
     state.editingMaterialId = null;
     materialForm.reset();
+    document.getElementById("mat-status").value = "AVAILABLE";
+    document.getElementById("mat-condition").value = "GOOD";
     materialModalTitle.textContent = "Enregistrer un nouveau matériel";
     clearFormErrors(materialForm, materialFormError);
     openModal(materialModal);
@@ -536,6 +687,8 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("mat-inventory-code").value = mat.inventory_code || "";
     document.getElementById("mat-name").value = mat.name || "";
     document.getElementById("mat-category").value = mat.category || "VIDEO_PROJECTOR";
+    document.getElementById("mat-status").value =
+      mat.status || (mat.condition_status === "MAINTENANCE" ? "MAINTENANCE" : "AVAILABLE");
     document.getElementById("mat-condition").value = mat.condition_status || "GOOD";
     document.getElementById("mat-brand-model").value = mat.brand_model || "";
     document.getElementById("mat-assigned-classroom").value = mat.assigned_classroom_id
@@ -555,15 +708,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const payload = {
       code: document.getElementById("room-code").value.trim().toUpperCase(),
       name: document.getElementById("room-name").value.trim(),
-      building: document.getElementById("room-building").value.trim(),
       floor: document.getElementById("room-floor").value,
+      status: document.getElementById("room-status").value,
       room_type: document.getElementById("room-type").value,
       capacity: document.getElementById("room-capacity").value,
       has_projector: document.getElementById("room-has-projector").checked,
       has_smartboard: document.getElementById("room-has-smartboard").checked,
       has_air_conditioning: document.getElementById("room-has-ac").checked,
       has_lab_workstations: document.getElementById("room-has-lab").checked,
-      is_operational: document.getElementById("room-is-operational").checked,
       description: document.getElementById("room-description").value.trim(),
     };
 
@@ -577,6 +729,7 @@ document.addEventListener("DOMContentLoaded", function () {
       showFeedback(data.message || "Salle enregistrée avec succès.", "success");
       await refreshClassroomSelectOptions();
       await loadClassrooms();
+      await loadMaterials();
     } catch (err) {
       applyFormErrors(classroomForm, classroomFormError, err.data);
     }
@@ -592,6 +745,7 @@ document.addEventListener("DOMContentLoaded", function () {
       inventory_code: document.getElementById("mat-inventory-code").value.trim().toUpperCase(),
       name: document.getElementById("mat-name").value.trim(),
       category: document.getElementById("mat-category").value,
+      status: document.getElementById("mat-status").value,
       condition_status: document.getElementById("mat-condition").value,
       brand_model: document.getElementById("mat-brand-model").value.trim(),
       assigned_classroom: roomVal ? Number(roomVal) : null,

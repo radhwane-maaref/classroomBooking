@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}{{ classroom.code }} : {{ classroom.name }} | UniBook{% endblock %}
+{% block title %}{{ classroom.code }}{% if classroom.name %} : {{ classroom.name }}{% endif %} | UniBook{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>{{ classroom.code }} : {{ classroom.name }}</h1>
-    <p class="subtitle">{{ classroom.building }} &middot; Étage {{ classroom.floor }} &middot; {{ classroom.get_room_type_display }} ({{ classroom.capacity }} places)</p>
+    <h1>{{ classroom.code }}{% if classroom.name %} : {{ classroom.name }}{% endif %}</h1>
+    <p class="subtitle">Étage {{ classroom.floor }} &middot; {{ classroom.get_room_type_display }} ({{ classroom.capacity }} places)</p>
   </div>
   <div class="actions-group">
-    {% if classroom.is_operational %}
+    {% if classroom.is_bookable %}
       <a href="{% url 'bookings:booking_create' %}?type=CLASSROOM&amp;classroom={{ classroom.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}" class="btn btn-accent">Réserver cette salle</a>
     {% endif %}
     {% if user.is_university_admin %}
@@ -21,16 +21,18 @@
 <div class="card">
   <div class="card-header">
     <h2>Caractéristiques de la salle</h2>
-    {% if classroom.is_operational %}
-      <span class="badge badge-available">Opérationnelle</span>
+    {% if classroom.is_bookable %}
+      <span class="badge badge-available">{{ classroom.get_status_display }}</span>
+    {% elif classroom.status == "OUT_OF_SERVICE" %}
+      <span class="badge badge-out-of-service">{{ classroom.get_status_display }}</span>
     {% else %}
-      <span class="badge badge-maintenance">Fermée pour maintenance</span>
+      <span class="badge badge-maintenance">{{ classroom.get_status_display }}</span>
     {% endif %}
   </div>
   <div class="spec-grid">
     <div class="spec-item">
       <div class="spec-label">Localisation</div>
-      <div class="spec-value">{{ classroom.building }}, Étage {{ classroom.floor }}</div>
+      <div class="spec-value">Étage {{ classroom.floor }}</div>
     </div>
     <div class="spec-item">
       <div class="spec-label">Type et capacité</div>
@@ -77,10 +79,13 @@
           <td class="text-small">{{ mat.get_category_display }}</td>
           <td>
             {% if mat.is_bookable %}
-              <span class="badge badge-available">{{ mat.get_condition_status_display }}</span>
+              <span class="badge badge-available">{{ mat.get_status_display }}</span>
+            {% elif mat.status == "OUT_OF_SERVICE" %}
+              <span class="badge badge-out-of-service">{{ mat.get_status_display }}</span>
             {% else %}
-              <span class="badge badge-maintenance">{{ mat.get_condition_status_display }}</span>
+              <span class="badge badge-maintenance">{{ mat.get_status_display }}</span>
             {% endif %}
+            <div class="muted text-small mt-xs">{{ mat.get_condition_status_display }}</div>
           </td>
           <td>
             <div class="actions-group">
@@ -125,7 +130,7 @@
         {% else %}
           <div class="slot-status">
             <span class="muted text-small">Libre</span>
-            {% if not slot.is_past and classroom.is_operational %}
+            {% if not slot.is_past and classroom.is_bookable %}
               <a href="{% url 'bookings:booking_create' %}?type=CLASSROOM&amp;classroom={{ classroom.pk }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ slot.start_label }}" class="slot-action">Réserver</a>
             {% endif %}
           </div>

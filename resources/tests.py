@@ -7,8 +7,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from bookings.forms import BookingCreateForm
 from bookings.models import Booking
 
+from .forms import ClassroomForm, GadgetForm
 from .models import Classroom, Gadget
 
 
@@ -250,11 +252,11 @@ class AdminCrudApiAndConsoleTests(TestCase):
                 {
                     "code": "9999",
                     "name": "test",
-                    "building": "aaaa",
                     "floor": 1,
                     "room_type": "COMPUTER_LAB",
                     "capacity": 120,
                     "has_lab_workstations": False,
+                    "status": "OPERATIONAL",
                 }
             ),
             content_type="application/json",
@@ -266,14 +268,31 @@ class AdminCrudApiAndConsoleTests(TestCase):
         self.assertIn("capacity", field_errors)
         self.assertIn("has_lab_workstations", field_errors)
 
-        # Valid Create -> 201
+        # Sending removed form field 'building' -> 400 unknown_fields
+        removed_field_resp = self.client.post(
+            reverse("resources:api_classroom_list"),
+            data=json.dumps(
+                {
+                    "code": "B1-900",
+                    "building": "Bâtiment A",
+                    "floor": 1,
+                    "room_type": "LECTURE_ROOM",
+                    "capacity": 30,
+                    "status": "OPERATIONAL",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(removed_field_resp.status_code, 400)
+        self.assertEqual(removed_field_resp.json()["code"], "unknown_fields")
+
+        # Valid Create -> 201 (without building, with explicit status)
         create_resp = self.client.post(
             reverse("resources:api_classroom_list"),
             data=json.dumps(
                 {
                     "code": "cs-lab-99",
                     "name": "Laboratoire Systèmes Distribués",
-                    "building": "Bâtiment Informatique",
                     "floor": 3,
                     "room_type": "COMPUTER_LAB",
                     "capacity": 32,
@@ -281,7 +300,7 @@ class AdminCrudApiAndConsoleTests(TestCase):
                     "has_smartboard": False,
                     "has_air_conditioning": True,
                     "has_lab_workstations": True,
-                    "is_operational": True,
+                    "status": "OPERATIONAL",
                     "description": "32 postes Linux dédiés aux travaux pratiques réseaux.",
                 }
             ),
@@ -290,6 +309,10 @@ class AdminCrudApiAndConsoleTests(TestCase):
         self.assertEqual(create_resp.status_code, 201)
         new_room = create_resp.json()["classroom"]
         self.assertEqual(new_room["code"], "CS-LAB-99")
+        self.assertEqual(new_room["building"], "")
+        self.assertEqual(new_room["status"], "OPERATIONAL")
+        self.assertTrue(new_room["is_operational"])
+        self.assertTrue(new_room["is_bookable"])
 
         # Search & filter
         search_resp = self.client.get(
@@ -422,4 +445,294 @@ class AdminCrudApiAndConsoleTests(TestCase):
         )
         self.assertEqual(restored.status_code, 200)
         self.assertEqual(Gadget.objects.filter(pk=mat_data["id"]).count(), 1)
+
+    def test_classroom_optional_name_and_no_building_via_mvt_and_api(self):
+        form = ClassroomForm()
+        self.assertNotIn("building", form.fields)
+        self.assertNotIn("is_operational", form.fields)
+        self.assertIn("status", form.fields)
+        self.assertFalse(form.fields["name"].required)
+        self.assertEqual(form.fields["name"].label, "Nom de la salle (optionnel)")
+        self.assertEqual(
+            form.fields["name"].widget.attrs.get("placeholder"),
+            "Optionnel — ex. Salle Ada Lovelace",
+        )
+
+        # Legacy create with is_operational=False sets status=MAINTENANCE
+        legacy_room = Classroom.objects.create(
+            code="LEG-01",
+            floor=0,
+            capacity=20,
+            room_type=Classroom.RoomType.LECTURE_ROOM,
+            is_operational=False,
+        )
+        self.assertEqual(legacy_room.status, Classroom.Status.MAINTENANCE)
+        self.assertFalse(legacy_room.is_operational)
+        self.assertFalse(legacy_room.is_bookable)
+        self.assertEqual(str(legacy_room), "LEG-01")
+
+        self.client.force_login(self.admin_user)
+
+        # Create first unnamed classroom via MVT form without building
+        mvt_create = self.client.post(
+            reverse("resources:classroom_add"),
+            {
+                "code": "B2-201",
+                "name": "",
+                "floor": 2,
+                "room_type": Classroom.RoomType.LECTURE_ROOM,
+                "capacity": 35,
+                "status": Classroom.Status.OPERATIONAL,
+            },
+        )
+        self.assertEqual(mvt_create.status_code, 302)
+        room_one = Classroom.objects.get(code="B2-201")
+        self.assertEqual(room_one.name, "")
+        self.assertEqual(room_one.building, "")
+        self.assertEqual(str(room_one), "B2-201")
+
+        # Create second unnamed classroom via API without name or building (no IntegrityError)
+        api_create = self.client.post(
+            reverse("resources:api_classroom_list"),
+            data=json.dumps(
+                {
+                    "code": "B2-202",
+                    "floor": 2,
+                    "room_type": Classroom.RoomType.SEMINAR_ROOM,
+                    "capacity": 20,
+                    "status": Classroom.Status.OPERATIONAL,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(api_create.status_code, 201)
+        room_two_data = api_create.json()["classroom"]
+        self.assertEqual(room_two_data["name"], "")
+        self.assertEqual(room_two_data["building"], "")
+        room_two = Classroom.objects.get(pk=room_two_data["id"])
+        self.assertEqual(str(room_two), "B2-202")
+
+        # Edit via MVT form to add a name, then clear it back to empty
+        mvt_edit_named = self.client.post(
+            reverse("resources:classroom_edit", args=[room_one.pk]),
+            {
+                "code": "B2-201",
+                "name": "Salle Turing",
+                "floor": 2,
+                "room_type": Classroom.RoomType.LECTURE_ROOM,
+                "capacity": 35,
+                "status": Classroom.Status.OPERATIONAL,
+            },
+        )
+        self.assertEqual(mvt_edit_named.status_code, 302)
+        room_one.refresh_from_db()
+        self.assertEqual(str(room_one), "B2-201 — Salle Turing")
+
+        # Duplicate non-empty name with empty building is rejected cleanly
+        dup_api = self.client.post(
+            reverse("resources:api_classroom_list"),
+            data=json.dumps(
+                {
+                    "code": "B2-203",
+                    "name": "salle turing",
+                    "floor": 2,
+                    "room_type": Classroom.RoomType.LECTURE_ROOM,
+                    "capacity": 30,
+                    "status": Classroom.Status.OPERATIONAL,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(dup_api.status_code, 400)
+        self.assertIn("name", dup_api.json()["field_errors"])
+
+        # Clearing name via PATCH API works cleanly
+        patch_clear = self.client.patch(
+            reverse("resources:api_classroom_detail", args=[room_one.pk]),
+            data=json.dumps({"name": ""}),
+            content_type="application/json",
+        )
+        self.assertEqual(patch_clear.status_code, 200)
+        room_one.refresh_from_db()
+        self.assertEqual(room_one.name, "")
+        self.assertEqual(str(room_one), "B2-201")
+
+    def test_classroom_and_gadget_status_updates_sync_and_booking_querysets(self):
+        self.client.force_login(self.admin_user)
+
+        # Admin manage console exposes both status choice sets
+        manage_resp = self.client.get(reverse("resources:admin_manage"))
+        self.assertEqual(manage_resp.status_code, 200)
+        self.assertEqual(
+            manage_resp.context["classroom_status_choices"], Classroom.Status.choices
+        )
+        self.assertEqual(
+            manage_resp.context["material_status_choices"], Gadget.Status.choices
+        )
+
+        # Classroom PATCH -> MAINTENANCE syncs is_operational=False & removes from BookingCreateForm
+        room_maint_resp = self.client.patch(
+            reverse("resources:api_classroom_detail", args=[self.classroom.pk]),
+            data=json.dumps({"status": Classroom.Status.MAINTENANCE}),
+            content_type="application/json",
+        )
+        self.assertEqual(room_maint_resp.status_code, 200)
+        room_json = room_maint_resp.json()["classroom"]
+        self.assertEqual(room_json["status"], Classroom.Status.MAINTENANCE)
+        self.assertEqual(room_json["status_display"], "En maintenance")
+        self.assertFalse(room_json["is_operational"])
+        self.assertFalse(room_json["is_bookable"])
+        self.assertNotIn(self.classroom, BookingCreateForm().fields["classroom"].queryset)
+
+        # Classroom MVT edit -> OUT_OF_SERVICE syncs is_operational=False & blocks Booking
+        mvt_out = self.client.post(
+            reverse("resources:classroom_edit", args=[self.classroom.pk]),
+            {
+                "code": self.classroom.code,
+                "name": self.classroom.name,
+                "floor": self.classroom.floor,
+                "room_type": self.classroom.room_type,
+                "capacity": self.classroom.capacity,
+                "has_projector": self.classroom.has_projector,
+                "status": Classroom.Status.OUT_OF_SERVICE,
+            },
+        )
+        self.assertEqual(mvt_out.status_code, 302)
+        self.classroom.refresh_from_db()
+        self.assertEqual(self.classroom.status, Classroom.Status.OUT_OF_SERVICE)
+        self.assertFalse(self.classroom.is_operational)
+        self.assertFalse(self.classroom.is_bookable)
+        self.assertNotIn(self.classroom, BookingCreateForm().fields["classroom"].queryset)
+
+        tomorrow = timezone.now() + timedelta(days=1)
+        start_dt = tomorrow.replace(hour=10, minute=0, second=0, microsecond=0)
+        end_dt = tomorrow.replace(hour=11, minute=0, second=0, microsecond=0)
+        with self.assertRaises(ValidationError) as room_book_err:
+            Booking(
+                professor=self.professor,
+                resource_type=Booking.ResourceType.CLASSROOM,
+                classroom=self.classroom,
+                booking_date=start_dt.date(),
+                start_time=start_dt,
+                end_time=end_dt,
+                purpose="Séance test hors service",
+            ).full_clean()
+        self.assertIn("classroom", room_book_err.exception.message_dict)
+
+        # Filter ClassroomListView & API by status=OUT_OF_SERVICE
+        list_resp = self.client.get(
+            reverse("resources:classroom_list"), {"status": Classroom.Status.OUT_OF_SERVICE}
+        )
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertEqual(list(list_resp.context["classrooms"]), [self.classroom])
+        self.assertEqual(list_resp.context["selected_status"], Classroom.Status.OUT_OF_SERVICE)
+        api_list_resp = self.client.get(
+            reverse("resources:api_classroom_list"), {"status": Classroom.Status.OUT_OF_SERVICE}
+        )
+        self.assertEqual(api_list_resp.status_code, 200)
+        self.assertEqual([r["id"] for r in api_list_resp.json()["results"]], [self.classroom.pk])
+
+        # Classroom PATCH back to OPERATIONAL restores is_operational=True & bookability
+        room_ok_resp = self.client.patch(
+            reverse("resources:api_classroom_detail", args=[self.classroom.pk]),
+            data=json.dumps({"status": Classroom.Status.OPERATIONAL}),
+            content_type="application/json",
+        )
+        self.assertEqual(room_ok_resp.status_code, 200)
+        self.classroom.refresh_from_db()
+        self.assertTrue(self.classroom.is_operational)
+        self.assertTrue(self.classroom.is_bookable)
+        self.assertIn(self.classroom, BookingCreateForm().fields["classroom"].queryset)
+
+        # GadgetForm has status select
+        self.assertIn("status", GadgetForm().fields)
+        self.assertIn(self.material, BookingCreateForm().fields["gadget"].queryset)
+
+        # Material PATCH -> OUT_OF_SERVICE makes it non-bookable & excluded from BookingCreateForm
+        mat_out_resp = self.client.patch(
+            reverse("resources:api_material_detail", args=[self.material.pk]),
+            data=json.dumps({"status": Gadget.Status.OUT_OF_SERVICE}),
+            content_type="application/json",
+        )
+        self.assertEqual(mat_out_resp.status_code, 200)
+        self.assertEqual(mat_out_resp.json()["material"]["status"], Gadget.Status.OUT_OF_SERVICE)
+        self.assertEqual(mat_out_resp.json()["material"]["status_display"], "Hors service")
+        self.assertFalse(mat_out_resp.json()["material"]["is_bookable"])
+        self.material.refresh_from_db()
+        self.assertNotIn(self.material, BookingCreateForm().fields["gadget"].queryset)
+        with self.assertRaises(ValidationError) as mat_book_err:
+            Booking(
+                professor=self.professor,
+                resource_type=Booking.ResourceType.GADGET,
+                gadget=self.material,
+                booking_date=start_dt.date(),
+                start_time=start_dt,
+                end_time=end_dt,
+                purpose="TP test équipement hors service",
+            ).full_clean()
+        self.assertIn("gadget", mat_book_err.exception.message_dict)
+
+        # Filter GadgetListView & API by status=OUT_OF_SERVICE
+        gadget_list_resp = self.client.get(
+            reverse("resources:gadget_list"), {"status": Gadget.Status.OUT_OF_SERVICE}
+        )
+        self.assertEqual(gadget_list_resp.status_code, 200)
+        self.assertEqual(list(gadget_list_resp.context["gadgets"]), [self.material])
+        self.assertEqual(gadget_list_resp.context["selected_status"], Gadget.Status.OUT_OF_SERVICE)
+        api_mat_filter = self.client.get(
+            reverse("resources:api_material_list"), {"status": Gadget.Status.OUT_OF_SERVICE}
+        )
+        self.assertEqual(api_mat_filter.status_code, 200)
+        self.assertEqual([m["id"] for m in api_mat_filter.json()["results"]], [self.material.pk])
+
+        # Material PATCH status back to AVAILABLE, then condition_status=MAINTENANCE syncs status=MAINTENANCE
+        self.client.patch(
+            reverse("resources:api_material_detail", args=[self.material.pk]),
+            data=json.dumps({"status": Gadget.Status.AVAILABLE}),
+            content_type="application/json",
+        )
+        mat_cond_maint = self.client.patch(
+            reverse("resources:api_material_detail", args=[self.material.pk]),
+            data=json.dumps({"condition_status": Gadget.ConditionStatus.MAINTENANCE}),
+            content_type="application/json",
+        )
+        self.assertEqual(mat_cond_maint.status_code, 200)
+        self.assertEqual(mat_cond_maint.json()["material"]["status"], Gadget.Status.MAINTENANCE)
+        self.assertFalse(mat_cond_maint.json()["material"]["is_bookable"])
+
+        # Material PATCH status back to AVAILABLE while condition_status==MAINTENANCE resets condition_status=GOOD
+        mat_restore_avail = self.client.patch(
+            reverse("resources:api_material_detail", args=[self.material.pk]),
+            data=json.dumps({"status": Gadget.Status.AVAILABLE}),
+            content_type="application/json",
+        )
+        self.assertEqual(mat_restore_avail.status_code, 200)
+        mat_payload = mat_restore_avail.json()["material"]
+        self.assertEqual(mat_payload["status"], Gadget.Status.AVAILABLE)
+        self.assertEqual(mat_payload["condition_status"], Gadget.ConditionStatus.GOOD)
+        self.assertTrue(mat_payload["is_bookable"])
+        self.material.refresh_from_db()
+        self.assertIn(self.material, BookingCreateForm().fields["gadget"].queryset)
+
+        # Material MVT edit -> MAINTENANCE updates cleanly
+        mvt_mat_maint = self.client.post(
+            reverse("resources:gadget_edit", args=[self.material.pk]),
+            {
+                "inventory_code": self.material.inventory_code,
+                "name": self.material.name,
+                "category": self.material.category,
+                "brand_model": self.material.brand_model,
+                "storage_location": self.material.storage_location,
+                "status": Gadget.Status.MAINTENANCE,
+                "condition_status": self.material.condition_status,
+                "assigned_classroom": self.classroom.pk,
+                "safety_and_usage_notes": self.material.safety_and_usage_notes,
+            },
+        )
+        self.assertEqual(mvt_mat_maint.status_code, 302)
+        self.material.refresh_from_db()
+        self.assertEqual(self.material.status, Gadget.Status.MAINTENANCE)
+        self.assertFalse(self.material.is_bookable)
+        self.assertNotIn(self.material, BookingCreateForm().fields["gadget"].queryset)
+
 

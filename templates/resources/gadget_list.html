@@ -38,7 +38,16 @@
       </select>
     </div>
     <div class="form-group">
-      <label for="condition">État</label>
+      <label for="status">Statut</label>
+      <select id="status" name="status" class="form-select">
+        <option value="">Tous les statuts</option>
+        {% for val, label in material_status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="condition">État physique</label>
       <select id="condition" name="condition" class="form-select">
         <option value="">Tous les états</option>
         {% for val, label in condition_choices %}
@@ -52,7 +61,7 @@
         <option value="">Toutes les affectations</option>
         <option value="unassigned" {% if selected_classroom == "unassigned" %}selected{% endif %}>Matériel mobile (non rattaché)</option>
         {% for room in classroom_choices %}
-          <option value="{{ room.pk }}" {% if selected_classroom == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.code }} — {{ room.name }}</option>
+          <option value="{{ room.pk }}" {% if selected_classroom == room.pk|stringformat:"s" %}selected{% endif %}>{{ room.code }}{% if room.name %} — {{ room.name }}{% endif %}</option>
         {% endfor %}
       </select>
     </div>
@@ -107,15 +116,18 @@
             <div class="muted mt-xs">{{ g.storage_location }}</div>
           </td>
           <td>
-            {% if not g.is_bookable %}
-              <span class="badge badge-maintenance">En maintenance</span>
+            {% if g.status == "OUT_OF_SERVICE" %}
+              <span class="badge badge-out-of-service">{{ g.get_status_display }}</span>
+            {% elif not g.is_bookable %}
+              <span class="badge badge-maintenance">{{ g.get_status_display }}</span>
             {% elif conflict %}
               <span class="badge badge-booked">
                 Réservé ({{ conflict.start_time|time:"H:i" }}&ndash;{{ conflict.end_time|time:"H:i" }}) &middot; {{ conflict.professor.display_name }}
               </span>
             {% else %}
-              <span class="badge badge-available">Disponible</span>
+              <span class="badge badge-available">{{ g.get_status_display }}</span>
             {% endif %}
+            <div class="muted text-small mt-xs">{{ g.get_condition_status_display }}</div>
           </td>
           <td>
             <div class="actions-group">
@@ -142,10 +154,10 @@
       <span class="pagination-info">Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
       <div class="actions-group">
         {% if page_obj.has_previous %}
-          <a href="?page={{ page_obj.previous_page_number }}&amp;q={{ request.GET.q|urlencode }}&amp;category={{ selected_category|urlencode }}&amp;condition={{ selected_condition|urlencode }}&amp;classroom={{ selected_classroom|urlencode }}" class="btn btn-sm btn-outline">Précédent</a>
+          <a href="?page={{ page_obj.previous_page_number }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ selected_start|urlencode }}&amp;end_hour={{ selected_end|urlencode }}&amp;q={{ request.GET.q|urlencode }}&amp;category={{ selected_category|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;condition={{ selected_condition|urlencode }}&amp;classroom={{ selected_classroom|urlencode }}" class="btn btn-sm btn-outline">Précédent</a>
         {% endif %}
         {% if page_obj.has_next %}
-          <a href="?page={{ page_obj.next_page_number }}&amp;q={{ request.GET.q|urlencode }}&amp;category={{ selected_category|urlencode }}&amp;condition={{ selected_condition|urlencode }}&amp;classroom={{ selected_classroom|urlencode }}" class="btn btn-sm btn-outline">Suivant</a>
+          <a href="?page={{ page_obj.next_page_number }}&amp;booking_date={{ selected_date|date:'Y-m-d' }}&amp;start_hour={{ selected_start|urlencode }}&amp;end_hour={{ selected_end|urlencode }}&amp;q={{ request.GET.q|urlencode }}&amp;category={{ selected_category|urlencode }}&amp;status={{ selected_status|urlencode }}&amp;condition={{ selected_condition|urlencode }}&amp;classroom={{ selected_classroom|urlencode }}" class="btn btn-sm btn-outline">Suivant</a>
         {% endif %}
       </div>
     </div>

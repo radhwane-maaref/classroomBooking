@@ -51,6 +51,33 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // Accessible password visibility toggle (login & signup)
+  const passwordToggleButtons = document.querySelectorAll("[data-toggle-password]");
+  passwordToggleButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      const wrapper = button.closest(".password-field");
+      const input = wrapper ? wrapper.querySelector("input") : null;
+      if (!input) {
+        return;
+      }
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      button.setAttribute("aria-pressed", String(reveal));
+      button.setAttribute(
+        "aria-label",
+        reveal ? "Masquer le mot de passe" : "Afficher le mot de passe"
+      );
+      const eyeIcon = button.querySelector(".icon-eye");
+      const eyeOffIcon = button.querySelector(".icon-eye-off");
+      if (eyeIcon) {
+        eyeIcon.hidden = reveal;
+      }
+      if (eyeOffIcon) {
+        eyeOffIcon.hidden = !reveal;
+      }
+    });
+  });
+
   // Blur-triggered validation hints on the professor sign-up form
   const signupForm = document.getElementById("professor-signup-form");
   if (signupForm) {
@@ -69,16 +96,16 @@ document.addEventListener("DOMContentLoaded", function () {
     function validatePersonOrDept(rawValue, label) {
       const cleaned = rawValue.trim();
       if (!cleaned) {
-        return "Ce champ est obligatoire : saisissez votre " + label + ".";
+        return "Saisissez votre " + label + ".";
       }
       if (cleaned.length < 2) {
-        return "Trop court : saisissez au moins 2 caractères.";
+        return "Minimum 2 caractères requis.";
       }
       if (!/[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/.test(cleaned)) {
-        return "Saisissez des lettres alphabétiques valides (pas uniquement des chiffres ou symboles).";
+        return "Saisissez au moins 2 lettres.";
       }
       if (/^(.)\1{3,}$/.test(cleaned.toLowerCase())) {
-        return "Les caractères répétitifs factices ne sont pas autorisés.";
+        return "Caractères répétitifs non autorisés.";
       }
       return "";
     }
@@ -90,16 +117,16 @@ document.addEventListener("DOMContentLoaded", function () {
       switch (input.id) {
         case "id_username": {
           if (!trimmed) {
-            return "Veuillez choisir un nom d'utilisateur (ex. mcurie).";
+            return "Choisissez un nom d'utilisateur (ex. mcurie).";
           }
           if (trimmed.length > 150) {
-            return "Le nom d'utilisateur ne doit pas dépasser 150 caractères.";
+            return "Maximum 150 caractères.";
           }
           if (/\s/.test(value)) {
-            return "Le nom d'utilisateur ne peut pas contenir d'espaces.";
+            return "Aucun espace autorisé.";
           }
           if (!/^[\w.@+-]+$/u.test(trimmed)) {
-            return "Caractères autorisés : lettres, chiffres et « @ », « . », « + », « - », « _ » uniquement.";
+            return "Caractères autorisés : lettres, chiffres et . _ - @ +.";
           }
           return "";
         }
@@ -109,31 +136,27 @@ document.addEventListener("DOMContentLoaded", function () {
           return validatePersonOrDept(value, "nom");
         case "id_email": {
           if (!trimmed) {
-            return "L'adresse e-mail institutionnelle est obligatoire.";
+            return "Saisissez votre e-mail institutionnel.";
           }
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-            return "Format d'adresse e-mail invalide (attendu : nom@universite.edu).";
+            return "Format invalide (ex. m.curie@universite.edu).";
           }
           return "";
         }
         case "id_department":
-          return validatePersonOrDept(value, "département ou faculté");
+          return validatePersonOrDept(value, "département");
         case "id_password1": {
           if (!value) {
-            return "Veuillez saisir un mot de passe d'au moins 10 caractères.";
+            return "Saisissez au moins 10 caractères.";
           }
           if (value.length < 10) {
-            return (
-              "Mot de passe trop court : minimum 10 caractères requis (actuellement " +
-              value.length +
-              ")."
-            );
+            return "10 caractères minimum (" + value.length + "/10).";
           }
           if (/^\d+$/.test(value)) {
-            return "Le mot de passe ne peut pas être composé uniquement de chiffres.";
+            return "Ne peut pas contenir uniquement des chiffres.";
           }
           if (COMMON_PASSWORDS.has(value.toLowerCase())) {
-            return "Ce mot de passe est trop courant : choisissez une combinaison plus personnelle.";
+            return "Mot de passe trop courant.";
           }
           const personalTokens = [
             document.getElementById("id_username")?.value,
@@ -146,17 +169,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
           const loweredPwd = value.toLowerCase();
           if (personalTokens.some((tok) => loweredPwd.includes(tok))) {
-            return "Le mot de passe est trop proche de vos informations personnelles (identifiant, nom ou e-mail).";
+            return "Trop proche de votre nom, identifiant ou e-mail.";
           }
           return "";
         }
         case "id_password2": {
           const pwd1 = document.getElementById("id_password1")?.value || "";
           if (!value) {
-            return "Veuillez confirmer votre mot de passe.";
+            return "Confirmez votre mot de passe.";
           }
           if (value !== pwd1) {
-            return "Les deux mots de passe ne correspondent pas.";
+            return "Les mots de passe ne correspondent pas.";
           }
           return "";
         }
@@ -170,19 +193,31 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!hintEl) {
         return;
       }
+      if (input.dataset.baseDescribedby === undefined) {
+        input.dataset.baseDescribedby = (input.getAttribute("aria-describedby") || "").trim();
+      }
+      const baseDescribedBy = input.dataset.baseDescribedby;
       const message = validateSignupField(input);
       if (message) {
         hintEl.textContent = message;
         hintEl.hidden = false;
         input.classList.add("is-invalid");
         input.setAttribute("aria-invalid", "true");
-        input.setAttribute("aria-describedby", hintEl.id);
+        const tokens = baseDescribedBy ? baseDescribedBy.split(/\s+/) : [];
+        if (!tokens.includes(hintEl.id)) {
+          tokens.push(hintEl.id);
+        }
+        input.setAttribute("aria-describedby", tokens.join(" "));
       } else {
         hintEl.textContent = "";
         hintEl.hidden = true;
         input.classList.remove("is-invalid");
         input.removeAttribute("aria-invalid");
-        input.removeAttribute("aria-describedby");
+        if (baseDescribedBy) {
+          input.setAttribute("aria-describedby", baseDescribedBy);
+        } else {
+          input.removeAttribute("aria-describedby");
+        }
       }
     }
 
@@ -192,7 +227,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
       input.addEventListener("input", function () {
         input.dataset.dirty = "true";
-        const serverErrors = input.parentElement?.querySelectorAll(".field-error");
+        const fieldGroup = input.closest(".form-group");
+        const serverErrors = fieldGroup ? fieldGroup.querySelectorAll(".field-error") : null;
         if (serverErrors) {
           serverErrors.forEach((el) => el.remove());
         }

@@ -21,11 +21,16 @@
 <div class="card">
   <div class="card-header">
     <h2>Fiche technique et état</h2>
-    {% if gadget.is_bookable %}
-      <span class="badge badge-available">{{ gadget.get_condition_status_display }}</span>
-    {% else %}
-      <span class="badge badge-maintenance">{{ gadget.get_condition_status_display }}</span>
-    {% endif %}
+    <div class="actions-group">
+      {% if gadget.is_bookable %}
+        <span class="badge badge-available">{{ gadget.get_status_display }}</span>
+      {% elif gadget.status == "OUT_OF_SERVICE" %}
+        <span class="badge badge-out-of-service">{{ gadget.get_status_display }}</span>
+      {% else %}
+        <span class="badge badge-maintenance">{{ gadget.get_status_display }}</span>
+      {% endif %}
+      <span class="badge badge-neutral">{{ gadget.get_condition_status_display }}</span>
+    </div>
   </div>
   <div class="spec-grid">
     <div class="spec-item">
@@ -41,7 +46,9 @@
       <div class="spec-value">
         {% if gadget.assigned_classroom %}
           <a href="{% url 'resources:classroom_detail' gadget.assigned_classroom.pk %}" class="code-tag">{{ gadget.assigned_classroom.code }}</a>
-          <span class="muted">{{ gadget.assigned_classroom.name }}</span>
+          {% if gadget.assigned_classroom.name %}
+            <span class="muted">{{ gadget.assigned_classroom.name }}</span>
+          {% endif %}
         {% else %}
           <span class="muted">Matériel mobile (non rattaché à une salle fixe)</span>
         {% endif %}

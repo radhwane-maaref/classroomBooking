@@ -1,18 +1,21 @@
 from django import forms
+from django.contrib.auth import authenticate
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxLengthValidator
+from django.views.decorators.debug import sensitive_variables
 
 from .models import User, validate_person_or_dept_name
 
 
 class HardenedAuthenticationForm(AuthenticationForm):
     username = forms.CharField(
-        label="Nom d'utilisateur",
-        max_length=150,
+        label="Nom d'utilisateur ou e-mail",
+        max_length=254,
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "Entrez votre nom d'utilisateur universitaire",
+                "placeholder": "mcurie ou m.curie@universite.edu",
                 "autocomplete": "username",
                 "autofocus": True,
             }
@@ -30,8 +33,43 @@ class HardenedAuthenticationForm(AuthenticationForm):
         ),
     )
 
+    def __init__(self, request=None, *args, **kwargs):
+        super().__init__(request=request, *args, **kwargs)
+        # Allow institutional emails up to 254 chars even though AuthenticationForm
+        # resets max_length to User.username.max_length (150).
+        email_max_length = User._meta.get_field("email").max_length or 254
+        max_len = max(self.fields["username"].max_length or 0, email_max_length)
+        self.fields["username"].max_length = max_len
+        self.fields["username"].widget.attrs["maxlength"] = str(max_len)
+        for validator in self.fields["username"].validators:
+            if isinstance(validator, MaxLengthValidator):
+                validator.limit_value = max_len
+
     def clean_username(self):
         return (self.cleaned_data.get("username") or "").strip()
+
+    @sensitive_variables()
+    def clean(self):
+        identifier = self.cleaned_data.get("username")
+        password = self.cleaned_data.get("password")
+
+        if identifier and password:
+            self.user_cache = authenticate(
+                self.request, username=identifier, password=password
+            )
+            if self.user_cache is None and "@" in identifier:
+                matched = User.objects.filter(email__iexact=identifier).first()
+                if matched is not None and matched.get_username() != identifier:
+                    self.user_cache = authenticate(
+                        self.request,
+                        username=matched.get_username(),
+                        password=password,
+                    )
+            if self.user_cache is None:
+                raise self.get_invalid_login_error()
+            self.confirm_login_allowed(self.user_cache)
+
+        return self.cleaned_data
 
 
 class ProfessorSignUpForm(UserCreationForm):
@@ -45,38 +83,59 @@ class ProfessorSignUpForm(UserCreationForm):
         max_length=80,
         required=True,
         validators=[validate_person_or_dept_name],
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "ex. Marie"}),
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Marie",
+                "autocomplete": "given-name",
+                "autofocus": True,
+            }
+        ),
     )
     last_name = forms.CharField(
         label="Nom",
         max_length=80,
         required=True,
         validators=[validate_person_or_dept_name],
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "ex. Curie"}),
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Curie",
+                "autocomplete": "family-name",
+            }
+        ),
     )
     email = forms.EmailField(
-        label="Adresse e-mail institutionnelle",
+        label="E-mail institutionnel",
         required=True,
         widget=forms.EmailInput(
-            attrs={"class": "form-control", "placeholder": "m.curie@universite.edu"}
+            attrs={
+                "class": "form-control",
+                "placeholder": "m.curie@universite.edu",
+                "autocomplete": "email",
+            }
         ),
     )
     department = forms.CharField(
-        label="Département / Faculté",
+        label="Département",
         max_length=100,
         required=True,
         validators=[validate_person_or_dept_name],
         widget=forms.TextInput(
-            attrs={"class": "form-control", "placeholder": "ex. Département de physique"}
+            attrs={
+                "class": "form-control",
+                "placeholder": "Physique",
+                "autocomplete": "organization",
+            }
         ),
     )
 
     class Meta(UserCreationForm.Meta):
         model = User
         fields = [
-            "username",
             "first_name",
             "last_name",
+            "username",
             "email",
             "department",
             "password1",
@@ -85,21 +144,40 @@ class ProfessorSignUpForm(UserCreationForm):
         labels = {
             "username": "Nom d'utilisateur",
         }
+        help_texts = {
+            "username": "Lettres, chiffres et . _ - @ + sans espace.",
+        }
         widgets = {
             "username": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "ex. mcurie"}
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "mcurie",
+                    "autocomplete": "username",
+                }
             ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # BaseUserCreationForm sets autofocus on username; keep autofocus on first_name only.
+        self.fields["username"].widget.attrs.pop("autofocus", None)
         self.fields["password1"].label = "Mot de passe"
-        self.fields["password2"].label = "Confirmation du mot de passe"
+        self.fields["password1"].help_text = "10 caractères minimum, sans vos nom ou e-mail."
         self.fields["password1"].widget.attrs.update(
-            {"class": "form-control", "autocomplete": "new-password"}
+            {
+                "class": "form-control",
+                "placeholder": "10 caractères minimum",
+                "autocomplete": "new-password",
+            }
         )
+        self.fields["password2"].label = "Confirmation"
+        self.fields["password2"].help_text = ""
         self.fields["password2"].widget.attrs.update(
-            {"class": "form-control", "autocomplete": "new-password"}
+            {
+                "class": "form-control",
+                "placeholder": "Répétez le mot de passe",
+                "autocomplete": "new-password",
+            }
         )
 
     def clean_email(self):

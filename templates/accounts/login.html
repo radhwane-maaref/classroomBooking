@@ -1,31 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Connexion | Portail universitaire UniBook{% endblock %}
 {% block content %}
-<div class="login-layout">
-  <section class="login-intro" aria-label="Présentation du portail">
-    <h1>Réservez vos salles et équipements universitaires sans conflit d'horaire.</h1>
-    <p>
-      UniBook centralise les réservations d'amphithéâtres, de salles de cours et de laboratoires ainsi que le prêt de vidéoprojecteurs, kits audiovisuels et instruments scientifiques.
-    </p>
-    <ul class="login-facts">
-      <li>
-        <span class="login-fact-dot" aria-hidden="true"></span>
-        <span>Consultez les disponibilités en temps réel de 08h00 à 20h00 par créneaux de 30 minutes.</span>
-      </li>
-      <li>
-        <span class="login-fact-dot" aria-hidden="true"></span>
-        <span>Réservez salles, laboratoires informatiques, laboratoires scientifiques ou matériels jusqu'à 6 heures par séance.</span>
-      </li>
-      <li>
-        <span class="login-fact-dot" aria-hidden="true"></span>
-        <span>Les nouveaux enseignants peuvent créer directement leur compte professeur pour accéder aux réservations.</span>
-      </li>
-    </ul>
-  </section>
+<div class="auth-shell">
+  <div class="card auth-card">
+    <nav class="tabs-group auth-tabs" aria-label="Mode d'authentification">
+      <a href="{% url 'accounts:login' %}" class="tab-btn is-active" aria-current="page">Se connecter</a>
+      <a href="{% url 'accounts:signup' %}" class="tab-btn">Créer un compte</a>
+    </nav>
 
-  <div class="card login-card">
-    <div class="card-header">
-      <h2>Connexion au portail académique</h2>
+    <div class="auth-header">
+      <h1>Connexion</h1>
+      <p class="auth-subtitle">Accédez au calendrier des salles et équipements.</p>
     </div>
 
     {% if form.non_field_errors %}
@@ -41,22 +26,42 @@
       <div class="form-group">
         <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
         {{ form.username }}
+        {% if form.username.help_text %}
+          <div class="help-text" id="{{ form.username.auto_id }}_helptext">{{ form.username.help_text }}</div>
+        {% endif %}
         {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
 
       <div class="form-group">
         <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
-        {{ form.password }}
+        <div class="password-field">
+          {{ form.password }}
+          <button
+            type="button"
+            class="password-toggle"
+            data-toggle-password
+            aria-label="Afficher le mot de passe"
+            aria-pressed="false"
+          >
+            <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12C4.5 7.5 8 5.5 12 5.5C16 5.5 19.5 7.5 22 12C19.5 16.5 16 18.5 12 18.5C8 18.5 4.5 16.5 2 12Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+              <path d="M3 3L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M10.58 10.58A2 2 0 0 0 13.42 13.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M9.88 5.09A10.94 10.94 0 0 1 12 4.9C16 4.9 19.5 7 22 12A13.4 13.4 0 0 1 17.94 16.94M6.61 6.61A13.53 13.53 0 0 0 2 12C4.5 17 8 19.1 12 19.1C13.62 19.1 15.16 18.74 16.57 18.08" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+        {% if form.password.help_text %}
+          <div class="help-text" id="{{ form.password.auto_id }}_helptext">{{ form.password.help_text }}</div>
+        {% endif %}
         {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
 
       <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
     </form>
-
-    <div class="auth-switch">
-      <span>Nouveau professeur ?</span>
-      <a href="{% url 'accounts:signup' %}" class="btn btn-sm btn-outline">Créer un compte professeur</a>
-    </div>
   </div>
 </div>
 {% endblock %}

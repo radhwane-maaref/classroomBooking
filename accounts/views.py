@@ -39,9 +39,12 @@ class CustomLoginView(LoginView):
     authentication_form = HardenedAuthenticationForm
     redirect_authenticated_user = True
 
+    def _login_rate_limit_key(self, request=None) -> str:
+        req = request or self.request
+        return _rate_limit_cache_key(req, req.POST.get("username", ""))
+
     def post(self, request, *args, **kwargs):
-        username = request.POST.get("username", "")
-        cache_key = _rate_limit_cache_key(request, username)
+        cache_key = self._login_rate_limit_key(request)
         attempts = cache.get(cache_key, 0)
         max_attempts = getattr(settings, "LOGIN_MAX_ATTEMPTS", 5)
 
@@ -57,14 +60,15 @@ class CustomLoginView(LoginView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
-        username = form.cleaned_data.get("username", "")
-        cache.delete(_rate_limit_cache_key(self.request, username))
-        messages.success(self.request, f"Bienvenue, {form.get_user().display_name}.")
+        cache.delete(self._login_rate_limit_key())
+        user = form.get_user()
+        if user is not None:
+            cache.delete(_rate_limit_cache_key(self.request, user.get_username()))
+            messages.success(self.request, f"Bienvenue, {user.display_name}.")
         return super().form_valid(form)
 
     def form_invalid(self, form):
-        username = self.request.POST.get("username", "")
-        cache_key = _rate_limit_cache_key(self.request, username)
+        cache_key = self._login_rate_limit_key()
         attempts = cache.get(cache_key, 0) + 1
         lockout_seconds = getattr(settings, "LOGIN_LOCKOUT_SECONDS", 600)
         cache.set(cache_key, attempts, timeout=lockout_seconds)
