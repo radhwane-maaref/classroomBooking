@@ -2,16 +2,12 @@ document.addEventListener("DOMContentLoaded", function () {
   // Responsive mobile navigation drawer toggle
   const navToggle = document.getElementById("nav-toggle");
   const primaryNav = document.getElementById("primary-nav");
-  const adminSubnav = document.getElementById("admin-subnav");
 
   if (navToggle && primaryNav) {
     navToggle.addEventListener("click", function () {
       const expanded = navToggle.getAttribute("aria-expanded") === "true";
       navToggle.setAttribute("aria-expanded", String(!expanded));
       primaryNav.classList.toggle("is-open", !expanded);
-      if (adminSubnav) {
-        adminSubnav.classList.toggle("is-open", !expanded);
-      }
     });
   }
 

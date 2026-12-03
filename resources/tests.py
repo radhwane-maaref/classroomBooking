@@ -1,5 +1,7 @@
 import json
+import re
 from datetime import timedelta
+from html.parser import HTMLParser
 
 from django.core.exceptions import ValidationError
 from django.test import TestCase
@@ -734,5 +736,194 @@ class AdminCrudApiAndConsoleTests(TestCase):
         self.assertEqual(self.material.status, Gadget.Status.MAINTENANCE)
         self.assertFalse(self.material.is_bookable)
         self.assertNotIn(self.material, BookingCreateForm().fields["gadget"].queryset)
+
+
+class _NavbarParser(HTMLParser):
+    """Parse links, element IDs, and CSS classes inside <header class="navbar">."""
+
+    def __init__(self):
+        super().__init__()
+        self.in_navbar = False
+        self.header_depth = 0
+        self.in_nav_links = False
+        self.nav_depth = 0
+        self.brand_href = None
+        self.current_link_href = None
+        self.current_link_parts = []
+        self.nav_links = []
+        self.ids = set()
+        self.classes = set()
+
+    def handle_starttag(self, tag, attrs):
+        attr_map = dict(attrs)
+        cls_tokens = set((attr_map.get("class") or "").split())
+        if tag == "header" and not self.in_navbar and "navbar" in cls_tokens:
+            self.in_navbar = True
+            self.header_depth = 1
+        elif self.in_navbar and tag == "header":
+            self.header_depth += 1
+
+        if not self.in_navbar:
+            return
+
+        if "id" in attr_map:
+            self.ids.add(attr_map["id"])
+        self.classes.update(cls_tokens)
+
+        if tag == "a" and "brand" in cls_tokens and self.brand_href is None:
+            self.brand_href = attr_map.get("href", "")
+
+        if tag == "nav" and not self.in_nav_links and "nav-links" in cls_tokens:
+            self.in_nav_links = True
+            self.nav_depth = 1
+        elif self.in_nav_links and tag == "nav":
+            self.nav_depth += 1
+
+        if self.in_nav_links and tag == "a":
+            self.current_link_href = attr_map.get("href", "")
+            self.current_link_parts = []
+
+    def handle_data(self, data):
+        if self.in_navbar and self.current_link_href is not None:
+            self.current_link_parts.append(data)
+
+    def handle_endtag(self, tag):
+        if not self.in_navbar:
+            return
+        if self.in_nav_links and tag == "a" and self.current_link_href is not None:
+            label = " ".join("".join(self.current_link_parts).split())
+            self.nav_links.append((self.current_link_href, label))
+            self.current_link_href = None
+            self.current_link_parts = []
+        if self.in_nav_links and tag == "nav":
+            self.nav_depth -= 1
+            if self.nav_depth == 0:
+                self.in_nav_links = False
+        if tag == "header":
+            self.header_depth -= 1
+            if self.header_depth == 0:
+                self.in_navbar = False
+
+
+class NavbarRoleVisibilityTests(TestCase):
+    """Verify the minimalistic role-based navbar rendered by templates/base.html."""
+
+    def setUp(self):
+        self.secret = "StrongAcademicPass!2026"
+        self.professor = User.objects.create_user(
+            username="prof_curie",
+            email="curie@university.edu",
+            password=self.secret,
+            first_name="Marie",
+            last_name="Curie",
+            role=User.Role.PROFESSOR,
+            department="Physics",
+        )
+        self.admin_user = User.objects.create_user(
+            username="admin_pascal",
+            email="pascal@university.edu",
+            password=self.secret,
+            first_name="Blaise",
+            last_name="Pascal",
+            role=User.Role.ADMIN,
+            department="University Administration",
+        )
+
+    def _get_navbar(self, url):
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        match = re.search(
+            r'<header\b[^>]*class="[^"]*\bnavbar\b[^"]*"[^>]*>.*?</header>',
+            html,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(match, f"Expected <header class='navbar'> on {url}")
+        header_html = match.group(0)
+        parser = _NavbarParser()
+        parser.feed(header_html)
+        parser.close()
+        return header_html, parser
+
+    def test_admin_navbar_renders_minimal_admin_links_only(self):
+        self.client.force_login(self.admin_user)
+        header_html, parser = self._get_navbar("/resources/manage/")
+
+        self.assertEqual(parser.brand_href, reverse("resources:admin_manage"))
+        self.assertEqual(
+            parser.nav_links,
+            [
+                (reverse("resources:admin_manage"), "Gestion des ressources"),
+                (reverse("bookings:all_bookings"), "Planning général"),
+                (reverse("resources:archived_list"), "Archives"),
+                (reverse("accounts:user_list"), "Utilisateurs"),
+            ],
+        )
+        for expected in (
+            "Gestion des ressources",
+            "Planning général",
+            "Archives",
+            "Utilisateurs",
+            "Déconnexion",
+        ):
+            self.assertIn(expected, header_html)
+
+        for forbidden in (
+            "Disponibilités",
+            "Salles",
+            "Équipements",
+            "Réserver",
+            "Mes réservations",
+            "admin-subnav",
+            "Administration universitaire",
+        ):
+            self.assertNotIn(forbidden, header_html)
+        self.assertNotIn("admin-subnav", parser.ids)
+        self.assertNotIn("role-pill", parser.classes)
+
+    def test_professor_navbar_renders_professor_links_without_admin_links(self):
+        self.client.force_login(self.professor)
+        header_html, parser = self._get_navbar("/")
+
+        self.assertEqual(parser.brand_href, reverse("bookings:dashboard"))
+        self.assertEqual(
+            parser.nav_links,
+            [
+                (reverse("bookings:dashboard"), "Disponibilités"),
+                (reverse("resources:classroom_list"), "Salles"),
+                (reverse("resources:gadget_list"), "Équipements"),
+                (reverse("bookings:booking_create"), "Réserver"),
+                (reverse("bookings:my_bookings"), "Mes réservations"),
+            ],
+        )
+        for expected in (
+            "Disponibilités",
+            "Salles",
+            "Équipements",
+            "Réserver",
+            "Mes réservations",
+            "Déconnexion",
+        ):
+            self.assertIn(expected, header_html)
+
+        nav_labels = [label for _, label in parser.nav_links]
+        nav_hrefs = [href for href, _ in parser.nav_links]
+        for admin_url, admin_label in (
+            (reverse("resources:admin_manage"), "Gestion des ressources"),
+            (reverse("bookings:all_bookings"), "Planning général"),
+            (reverse("resources:archived_list"), "Archives"),
+            (reverse("accounts:user_list"), "Utilisateurs"),
+        ):
+            self.assertNotIn(admin_label, nav_labels)
+            self.assertNotIn(admin_url, nav_hrefs)
+            self.assertNotIn(admin_url, header_html)
+        self.assertIsNone(re.search(r">\s*Gestion des ressources\s*<", header_html))
+        for forbidden_text in (
+            "Planning général",
+            "Archives",
+            "Utilisateurs",
+            "admin-subnav",
+        ):
+            self.assertNotIn(forbidden_text, header_html)
 
 

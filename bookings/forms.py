@@ -174,6 +174,23 @@ class BookingCreateForm(forms.Form):
             purpose=purpose.strip(),
             status=Booking.Status.CONFIRMED,
         )
-        candidate.clean()
+        try:
+            candidate.clean()
+        except ValidationError as exc:
+            field_map = {
+                "start_time": "start_hour",
+                "end_time": "end_hour",
+            }
+            if hasattr(exc, "error_dict"):
+                for field, error_list in exc.error_dict.items():
+                    target_field = field_map.get(field, field)
+                    if target_field not in self.fields:
+                        target_field = None
+                    for err in error_list:
+                        self.add_error(target_field, err)
+            else:
+                self.add_error(None, exc)
+            return cleaned_data
+
         self.booking_instance = candidate
         return cleaned_data

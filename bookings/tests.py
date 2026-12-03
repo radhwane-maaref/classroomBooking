@@ -190,4 +190,54 @@ class BookingEngineAndOverlapPreventionTests(TestCase):
             resp = self.client.get(page)
             self.assertEqual(resp.status_code, 200, f"Failed rendering {page}")
 
+    def test_booking_form_time_validation_errors_return_200_with_mapped_fields(self):
+        self.client.force_login(self.prof_a)
+        url = reverse("bookings:booking_create")
+        yesterday = (timezone.localdate() - timedelta(days=1)).strftime("%Y-%m-%d")
+
+        cases = [
+            ("end_before_start", self.tomorrow, "14:00", "12:00", "end_hour"),
+            ("end_equals_start", self.tomorrow, "14:00", "14:00", "end_hour"),
+            ("duration_over_6h", self.tomorrow, "08:00", "16:00", "end_hour"),
+            ("past_date", yesterday, "10:00", "11:00", "start_hour"),
+        ]
+        for label, b_date, start_h, end_h, expected_field in cases:
+            with self.subTest(case=label):
+                resp = self.client.post(
+                    url,
+                    {
+                        "resource_type": "CLASSROOM",
+                        "classroom": self.classroom.pk,
+                        "booking_date": b_date,
+                        "start_hour": start_h,
+                        "end_hour": end_h,
+                        "purpose": "MATH201 Linear Algebra Lecture",
+                    },
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertIn(expected_field, resp.context["form"].errors)
+        self.assertEqual(Booking.objects.count(), 0)
+
+    def test_all_bookings_invalid_date_query_param_does_not_crash(self):
+        admin_user = User.objects.create_user(
+            username="admin_all_bookings",
+            email="admin_all_bookings@university.edu",
+            password=self.secret,
+            first_name="Ada",
+            last_name="Lovelace",
+            role=User.Role.ADMIN,
+            department="University Administration",
+        )
+        self.client.force_login(admin_user)
+        url = reverse("bookings:all_bookings")
+
+        for bad_date in ["not-a-date", "2026-99-99", "01/01/2026"]:
+            with self.subTest(bad_date=bad_date):
+                resp = self.client.get(url, {"date": bad_date})
+                self.assertEqual(resp.status_code, 200)
+
+        resp_valid = self.client.get(url, {"date": self.tomorrow})
+        self.assertEqual(resp_valid.status_code, 200)
+
+
 

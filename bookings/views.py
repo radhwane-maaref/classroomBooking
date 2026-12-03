@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
@@ -121,9 +123,14 @@ class BookingCreateView(AuthenticatedUserRequiredMixin, FormView):
         try:
             booking = create_booking_atomic(form.booking_instance)
         except ValidationError as exc:
+            field_map = {
+                "start_time": "start_hour",
+                "end_time": "end_hour",
+            }
             for field, msgs in getattr(exc, "message_dict", {None: exc.messages}).items():
+                target_field = field_map.get(field, field)
                 for msg in msgs:
-                    form.add_error(field if field in form.fields else None, msg)
+                    form.add_error(target_field if target_field in form.fields else None, msg)
             return self.form_invalid(form)
 
         messages.success(
@@ -184,5 +191,10 @@ class AllBookingsListView(UniversityAdminRequiredMixin, ListView):
         if r_type in dict(Booking.ResourceType.choices):
             qs = qs.filter(resource_type=r_type)
         if date_str:
-            qs = qs.filter(booking_date=date_str)
+            try:
+                parsed_date = date.fromisoformat(date_str)
+            except ValueError:
+                parsed_date = None
+            if parsed_date is not None:
+                qs = qs.filter(booking_date=parsed_date)
         return qs

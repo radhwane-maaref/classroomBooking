@@ -42,10 +42,8 @@
   --text-secondary: #374659;
   --muted: #586374;
 
-  --nav-bg: #152538;
-  --nav-sub-bg: #101d2d;
-  --nav-surface: #1e334d;
-  --nav-border: rgba(255, 255, 255, 0.12);
+  --nav-bg: var(--surface);
+  --nav-border: var(--border);
 
   --primary: #1a3f66;
   --primary-hover: #112d4b;
@@ -71,7 +69,6 @@
   --info-border: #c1d3e6;
 
   --focus-ring: #0f5f53;
-  --focus-ring-nav: #93c5fd;
 
   --font-heading: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
@@ -144,7 +141,7 @@ textarea:focus-visible,
   left: 0.75rem;
   top: 0.75rem;
   border-radius: var(--radius-sm);
-  outline: 2px solid var(--focus-ring-nav);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -158,20 +155,21 @@ textarea:focus-visible,
 /* Header & Navigation */
 .navbar {
   background: var(--nav-bg);
-  color: #ffffff;
-  border-bottom: 1px solid #0e1a29;
+  color: var(--text);
+  border-bottom: 1px solid var(--nav-border);
 }
 
 .navbar a:focus-visible,
 .navbar button:focus-visible {
-  outline-color: var(--focus-ring-nav);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .navbar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 1rem;
   min-height: 3.75rem;
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
@@ -188,14 +186,14 @@ textarea:focus-visible,
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  color: #ffffff;
+  gap: 0.6rem;
+  color: var(--text);
   text-decoration: none;
   padding: 0.2rem 0;
 }
 
 .brand:hover {
-  color: #ffffff;
+  color: var(--text);
   text-decoration: none;
 }
 
@@ -206,9 +204,9 @@ textarea:focus-visible,
   width: 2.05rem;
   height: 2.05rem;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #f4f7fb;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--primary);
   flex-shrink: 0;
 }
 
@@ -223,12 +221,12 @@ textarea:focus-visible,
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .brand-sub {
   font-size: 0.69rem;
-  color: #b7c8dd;
+  color: var(--muted);
   font-weight: 500;
   letter-spacing: 0.005em;
 }
@@ -237,18 +235,21 @@ textarea:focus-visible,
   display: none;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.4rem 0.7rem;
+  padding: 0.4rem 0.72rem;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: transparent;
-  color: #ffffff;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .nav-toggle:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--surface-alt);
+  border-color: #9e9786;
 }
 
 .navbar-collapse {
@@ -256,7 +257,7 @@ textarea:focus-visible,
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.85rem;
   min-width: 0;
 }
 
@@ -264,14 +265,14 @@ textarea:focus-visible,
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.18rem;
+  gap: 0.25rem;
 }
 
 .nav-link {
-  color: #d6e2f0;
-  padding: 0.42rem 0.62rem;
+  color: var(--text-secondary);
+  padding: 0.44rem 0.68rem;
   border-radius: var(--radius-sm);
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -279,117 +280,57 @@ textarea:focus-visible,
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: var(--surface-alt);
+  color: var(--text);
   text-decoration: none;
 }
 
 .nav-link.is-active {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: transparent;
+  color: var(--text);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 #7dd3c7;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  box-shadow: inset 0 -2px 0 var(--primary);
 }
 
-.admin-subnav {
-  background: var(--nav-sub-bg);
-  border-top: 1px solid var(--nav-border);
-}
-
-.admin-subnav-inner {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  min-height: 2.45rem;
-  padding-top: 0.2rem;
-  padding-bottom: 0.2rem;
-}
-
-.admin-subnav-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8fa6c2;
-  white-space: nowrap;
-}
-
-.admin-subnav-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.admin-subnav-link {
-  color: #d1dfee;
-  padding: 0.3rem 0.62rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.81rem;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.admin-subnav-link:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  text-decoration: none;
-}
-
-.admin-subnav-link.is-active {
-  background: rgba(125, 211, 199, 0.14);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: inset 0 -2px 0 #7dd3c7;
+.nav-link.is-active:hover {
+  background: var(--surface-alt);
+  color: var(--text);
 }
 
 .user-bar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
   flex-shrink: 0;
 }
 
 .user-identity {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  color: #e4ecf5;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
 }
 
 .user-name {
   font-weight: 500;
-  max-width: 8.5rem;
+  max-width: 12.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.role-pill {
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #f8fafc;
-  padding: 0.12rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
+.btn.btn-nav-outline {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
 }
 
-.btn-nav-outline {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.34);
-  color: #f8fafc;
-}
-
-.btn-nav-outline:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.6);
-  color: #ffffff;
+.btn.btn-nav-outline:hover {
+  background: var(--surface-alt);
+  border-color: #9e9786;
+  color: var(--text);
 }
 
 /* Main Layout & Typography */
@@ -1509,7 +1450,7 @@ tbody tr:hover {
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
-    padding-top: 0.85rem;
+    padding-top: 0.75rem;
     margin-top: 0.6rem;
     border-top: 1px solid var(--nav-border);
   }
@@ -1524,35 +1465,14 @@ tbody tr:hover {
     gap: 0.2rem;
   }
 
-  .admin-subnav {
-    display: none;
-    border-top: 1px solid var(--nav-border);
-  }
-
-  .admin-subnav.is-open {
-    display: block;
-  }
-
-  .admin-subnav-inner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.35rem;
-    padding-top: 0.65rem;
-    padding-bottom: 0.75rem;
-  }
-
-  .admin-subnav-links {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.2rem;
-  }
-
-  .admin-subnav-link {
-    padding: 0.5rem 0.75rem;
-  }
-
   .nav-link {
     padding: 0.55rem 0.75rem;
+  }
+
+  .nav-link.is-active {
+    background: var(--surface-alt);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 3px 0 0 var(--primary);
   }
 
   .user-bar {

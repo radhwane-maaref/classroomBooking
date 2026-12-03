@@ -311,6 +311,10 @@ class AdminUserUpdateForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        if self.instance.is_superuser and not getattr(self.current_user, "is_superuser", False):
+            raise ValidationError(
+                "Seul un super-administrateur peut modifier un compte super-administrateur."
+            )
         if self.current_user and self.instance.pk == self.current_user.pk:
             if not cleaned_data.get("is_active", True):
                 self.add_error("is_active", "Vous ne pouvez pas désactiver votre propre compte actif.")

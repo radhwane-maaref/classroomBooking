@@ -299,3 +299,52 @@ class AccountsSecurityAndRBACTests(TestCase):
         for token in ["given-name", "family-name", "username", "email", "organization", "new-password"]:
             self.assertIn(f'autocomplete="{token}"', signup_html)
 
+    def test_non_superuser_admin_cannot_modify_or_deactivate_superuser(self):
+        superuser = User.objects.create_superuser(
+            username="root_admin",
+            email="root_admin@university.edu",
+            password=self.test_secret,
+            first_name="Ada",
+            last_name="Lovelace",
+            department="Direction Générale",
+        )
+        edit_url = reverse("accounts:user_edit", args=[superuser.pk])
+
+        # Non-superuser ADMIN cannot deactivate or modify a superuser
+        self.client.force_login(self.admin_user)
+        resp = self.client.post(
+            edit_url,
+            {
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "root_admin@university.edu",
+                "department": "Autre service",
+                "role": User.Role.PROFESSOR,
+                "is_active": "",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.context["form"].non_field_errors())
+        superuser.refresh_from_db()
+        self.assertTrue(superuser.is_active)
+        self.assertEqual(superuser.role, User.Role.ADMIN)
+        self.assertEqual(superuser.department, "Direction Générale")
+
+        # Superuser can still update own profile (while staying active)
+        self.client.force_login(superuser)
+        ok_resp = self.client.post(
+            edit_url,
+            {
+                "first_name": "Ada",
+                "last_name": "Lovelace",
+                "email": "root_admin@university.edu",
+                "department": "Présidence",
+                "role": User.Role.ADMIN,
+                "is_active": "on",
+            },
+        )
+        self.assertEqual(ok_resp.status_code, 302)
+        superuser.refresh_from_db()
+        self.assertEqual(superuser.department, "Présidence")
+
+
