@@ -25,12 +25,7 @@
   <form method="post" novalidate>
     {% csrf_token %}
     {% for field in form %}
-      <div class="form-group">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<div class="help-text">{{ field.help_text }}</div>{% endif %}
-        {% for err in field.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-      </div>
+      {% include "includes/form_field.html" with field=field only %}
     {% endfor %}
 
     <div class="actions-group">

@@ -216,6 +216,13 @@ class BookingEngineAndOverlapPreventionTests(TestCase):
                 )
                 self.assertEqual(resp.status_code, 200)
                 self.assertIn(expected_field, resp.context["form"].errors)
+                html = resp.content.decode("utf-8")
+                self.assertIn("MATH201 Linear Algebra Lecture", html)
+                self.assertIn(f'value="{b_date}"', html)
+                self.assertIn('aria-invalid="true"', html)
+                self.assertIn(f'aria-describedby="id_{expected_field}_error"', html)
+                self.assertIn(f'id="id_{expected_field}_error"', html)
+                self.assertIn("is-invalid", html)
         self.assertEqual(Booking.objects.count(), 0)
 
     def test_all_bookings_invalid_date_query_param_does_not_crash(self):

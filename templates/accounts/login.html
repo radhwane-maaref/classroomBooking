@@ -23,42 +23,8 @@
       {% csrf_token %}
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
-      <div class="form-group">
-        <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
-        {{ form.username }}
-        {% if form.username.help_text %}
-          <div class="help-text" id="{{ form.username.auto_id }}_helptext">{{ form.username.help_text }}</div>
-        {% endif %}
-        {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-      </div>
-
-      <div class="form-group">
-        <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
-        <div class="password-field">
-          {{ form.password }}
-          <button
-            type="button"
-            class="password-toggle"
-            data-toggle-password
-            aria-label="Afficher le mot de passe"
-            aria-pressed="false"
-          >
-            <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M2 12C4.5 7.5 8 5.5 12 5.5C16 5.5 19.5 7.5 22 12C19.5 16.5 16 18.5 12 18.5C8 18.5 4.5 16.5 2 12Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
-            </svg>
-            <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
-              <path d="M3 3L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M10.58 10.58A2 2 0 0 0 13.42 13.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M9.88 5.09A10.94 10.94 0 0 1 12 4.9C16 4.9 19.5 7 22 12A13.4 13.4 0 0 1 17.94 16.94M6.61 6.61A13.53 13.53 0 0 0 2 12C4.5 17 8 19.1 12 19.1C13.62 19.1 15.16 18.74 16.57 18.08" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
-        {% if form.password.help_text %}
-          <div class="help-text" id="{{ form.password.auto_id }}_helptext">{{ form.password.help_text }}</div>
-        {% endif %}
-        {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
-      </div>
+      {% include "includes/form_field.html" with field=form.username only %}
+      {% include "includes/form_field.html" with field=form.password show_password_toggle=True only %}
 
       <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
     </form>
